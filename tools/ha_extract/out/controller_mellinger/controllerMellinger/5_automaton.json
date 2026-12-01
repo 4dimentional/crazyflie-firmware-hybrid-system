@@ -1,0 +1,3574 @@
+{
+  "function": "controllerMellinger",
+  "form": "network of automata, synchronous parallel composition",
+  "domain": {
+    "member": "mode",
+    "fields": [
+      "x",
+      "y",
+      "z",
+      "roll",
+      "pitch",
+      "yaw",
+      "quat"
+    ],
+    "values": {
+      "x": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "y": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "z": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "roll": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "pitch": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "yaw": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ],
+      "quat": [
+        "modeDisable",
+        "modeAbs",
+        "modeVelocity"
+      ]
+    },
+    "size": 2187
+  },
+  "policy": {
+    "unit": "independent components",
+    "domain": "all",
+    "split_guards": "reset"
+  },
+  "variables": {
+    "X": [
+      "self->i_error_m_x",
+      "self->i_error_m_y",
+      "self->i_error_m_z",
+      "self->i_error_x",
+      "self->i_error_y",
+      "self->i_error_z",
+      "self->prev_omega_pitch",
+      "self->prev_omega_roll",
+      "self->prev_setpoint_omega_pitch",
+      "self->prev_setpoint_omega_roll"
+    ],
+    "H": [],
+    "P": [
+      "self->i_range_m_xy",
+      "self->i_range_m_z",
+      "self->i_range_xy",
+      "self->i_range_z",
+      "self->kR_xy",
+      "self->kR_z",
+      "self->kd_omega_rp",
+      "self->kd_xy",
+      "self->kd_z",
+      "self->ki_m_xy",
+      "self->ki_m_z",
+      "self->ki_xy",
+      "self->ki_z",
+      "self->kp_xy",
+      "self->kp_z",
+      "self->kw_xy",
+      "self->kw_z",
+      "self->mass",
+      "self->massThrust"
+    ],
+    "U": [
+      "sensors->acc.z",
+      "sensors->gyro.x",
+      "sensors->gyro.y",
+      "sensors->gyro.z",
+      "setpoint->acceleration.x",
+      "setpoint->acceleration.y",
+      "setpoint->acceleration.z",
+      "setpoint->attitude.pitch",
+      "setpoint->attitude.roll",
+      "setpoint->attitude.yaw",
+      "setpoint->attitudeQuaternion.w",
+      "setpoint->attitudeQuaternion.x",
+      "setpoint->attitudeQuaternion.y",
+      "setpoint->attitudeQuaternion.z",
+      "setpoint->attitudeRate.pitch",
+      "setpoint->attitudeRate.roll",
+      "setpoint->attitudeRate.yaw",
+      "setpoint->position.x",
+      "setpoint->position.y",
+      "setpoint->position.z",
+      "setpoint->thrust",
+      "setpoint->velocity.x",
+      "setpoint->velocity.y",
+      "setpoint->velocity.z",
+      "state->attitude.yaw",
+      "state->attitudeQuaternion.w",
+      "state->attitudeQuaternion.x",
+      "state->attitudeQuaternion.y",
+      "state->attitudeQuaternion.z",
+      "state->position.x",
+      "state->position.y",
+      "state->position.z",
+      "state->velocity.x",
+      "state->velocity.y",
+      "state->velocity.z"
+    ],
+    "Y": [
+      "control->controlMode",
+      "control->pitch",
+      "control->roll",
+      "control->thrust",
+      "control->yaw",
+      "self->accelz",
+      "self->cmd_pitch",
+      "self->cmd_roll",
+      "self->cmd_thrust",
+      "self->cmd_yaw",
+      "self->i_error_m_x",
+      "self->i_error_m_y",
+      "self->i_error_m_z",
+      "self->i_error_x",
+      "self->i_error_y",
+      "self->i_error_z",
+      "self->prev_omega_pitch",
+      "self->prev_omega_roll",
+      "self->prev_setpoint_omega_pitch",
+      "self->prev_setpoint_omega_roll",
+      "self->r_pitch",
+      "self->r_roll",
+      "self->r_yaw",
+      "self->z_axis_desired"
+    ]
+  },
+  "timing": [
+    {
+      "line": 135,
+      "rate": "ATTITUDE_RATE",
+      "form": "early return"
+    }
+  ],
+  "event_resets": [],
+  "components": [
+    {
+      "id": "A1",
+      "kind": "mode",
+      "decisions": [
+        "L152"
+      ],
+      "fields": [
+        "yaw",
+        "quat"
+      ],
+      "locations": [
+        {
+          "id": "A1.0",
+          "name": "yaw==Velocity",
+          "invariant": "yaw=Velocity",
+          "mode_vectors": 3,
+          "arms": [
+            {
+              "decision": "L152",
+              "arm": 0
+            }
+          ],
+          "equations": [
+            {
+              "name": "desired_yaw@L153",
+              "expr": "radians(state->attitude.yaw + setpoint->attitudeRate.yaw * dt@L139)",
+              "file": "",
+              "line": 153,
+              "kind": "let",
+              "owner": [
+                "L152",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "desired_yaw@L152φ",
+              "expr": "desired_yaw@L153",
+              "file": "",
+              "line": 152,
+              "kind": "phi",
+              "owner": [
+                "L152",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A1.1",
+          "name": "yaw==Abs",
+          "invariant": "yaw=Abs",
+          "mode_vectors": 3,
+          "arms": [
+            {
+              "decision": "L152",
+              "arm": 1
+            }
+          ],
+          "equations": [
+            {
+              "name": "desired_yaw@L155",
+              "expr": "radians(setpoint->attitude.yaw)",
+              "file": "",
+              "line": 155,
+              "kind": "let",
+              "owner": [
+                "L152",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "desired_yaw@L152φ",
+              "expr": "desired_yaw@L155",
+              "file": "",
+              "line": 152,
+              "kind": "phi",
+              "owner": [
+                "L152",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A1.2",
+          "name": "quat==Abs",
+          "invariant": "yaw=Disable && quat=Abs",
+          "mode_vectors": 1,
+          "arms": [
+            {
+              "decision": "L152",
+              "arm": 2
+            }
+          ],
+          "equations": [
+            {
+              "name": "setpointQuat@L157",
+              "expr": "mkquat(setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z, setpoint->attitudeQuaternion.w)",
+              "file": "",
+              "line": 157,
+              "kind": "let",
+              "owner": [
+                "L152",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "rpy@L158",
+              "expr": "quat2rpy(setpointQuat@L157)",
+              "file": "",
+              "line": 158,
+              "kind": "let",
+              "owner": [
+                "L152",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "desired_yaw@L159",
+              "expr": "rpy@L158.z",
+              "file": "",
+              "line": 159,
+              "kind": "let",
+              "owner": [
+                "L152",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "desired_yaw@L152φ",
+              "expr": "desired_yaw@L159",
+              "file": "",
+              "line": 152,
+              "kind": "phi",
+              "owner": [
+                "L152",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A1.3",
+          "name": "else",
+          "invariant": "yaw=Disable && quat∈{Disable,Velocity}",
+          "mode_vectors": 2,
+          "arms": [
+            {
+              "decision": "L152",
+              "arm": 3
+            }
+          ],
+          "equations": [
+            {
+              "name": "desired_yaw@L152φ",
+              "expr": "desired_yaw@L131",
+              "file": "",
+              "line": 152,
+              "kind": "phi",
+              "owner": [
+                "L152",
+                3
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "A1.0",
+          "to": "A1.1",
+          "trigger": "mode",
+          "guard": "yaw=Abs",
+          "reset": []
+        },
+        {
+          "from": "A1.0",
+          "to": "A1.2",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat=Abs",
+          "reset": []
+        },
+        {
+          "from": "A1.0",
+          "to": "A1.3",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat∈{Disable,Velocity}",
+          "reset": []
+        },
+        {
+          "from": "A1.1",
+          "to": "A1.0",
+          "trigger": "mode",
+          "guard": "yaw=Velocity",
+          "reset": []
+        },
+        {
+          "from": "A1.1",
+          "to": "A1.2",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat=Abs",
+          "reset": []
+        },
+        {
+          "from": "A1.1",
+          "to": "A1.3",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat∈{Disable,Velocity}",
+          "reset": []
+        },
+        {
+          "from": "A1.2",
+          "to": "A1.0",
+          "trigger": "mode",
+          "guard": "yaw=Velocity",
+          "reset": []
+        },
+        {
+          "from": "A1.2",
+          "to": "A1.1",
+          "trigger": "mode",
+          "guard": "yaw=Abs",
+          "reset": []
+        },
+        {
+          "from": "A1.2",
+          "to": "A1.3",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat∈{Disable,Velocity}",
+          "reset": []
+        },
+        {
+          "from": "A1.3",
+          "to": "A1.0",
+          "trigger": "mode",
+          "guard": "yaw=Velocity",
+          "reset": []
+        },
+        {
+          "from": "A1.3",
+          "to": "A1.1",
+          "trigger": "mode",
+          "guard": "yaw=Abs",
+          "reset": []
+        },
+        {
+          "from": "A1.3",
+          "to": "A1.2",
+          "trigger": "mode",
+          "guard": "yaw=Disable && quat=Abs",
+          "reset": []
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "kind": "mode",
+      "decisions": [
+        "L181"
+      ],
+      "fields": [
+        "x",
+        "y",
+        "z",
+        "roll",
+        "pitch"
+      ],
+      "locations": [
+        {
+          "id": "A2.0",
+          "name": "(x==Abs && y==Abs) && z==Abs",
+          "invariant": "x=Abs && y=Abs && z=Abs",
+          "mode_vectors": 9,
+          "arms": [
+            {
+              "decision": "L181",
+              "arm": 0
+            }
+          ],
+          "equations": [
+            {
+              "name": "target_thrust.x@L185",
+              "expr": "self->mass * setpoint->acceleration.x + self->kp_xy * r_error@L164.x + self->kd_xy * v_error@L167.x + self->ki_xy * self->i_error_x@L174",
+              "file": "",
+              "line": 185,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.y@L186",
+              "expr": "self->mass * setpoint->acceleration.y + self->kp_xy * r_error@L164.y + self->kd_xy * v_error@L167.y + self->ki_xy * self->i_error_y@L177",
+              "file": "",
+              "line": 186,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.z@L187",
+              "expr": "self->mass * (setpoint->acceleration.z + GRAVITY_MAGNITUDE) + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self->ki_z * self->i_error_z@L171",
+              "file": "",
+              "line": 187,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L190",
+              "expr": "self->massThrust * vdot(target_thrust{x=target_thrust.x@L185, y=target_thrust.y@L186, z=target_thrust.z@L187}, z_axis@L148)",
+              "file": "",
+              "line": 190,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L193",
+              "expr": "vnormalize(target_thrust{x=target_thrust.x@L185, y=target_thrust.y@L186, z=target_thrust.z@L187})",
+              "file": "",
+              "line": 193,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.x@L197",
+              "expr": "cosf(desired_yaw@L152φ)",
+              "file": "",
+              "line": 197,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.y@L198",
+              "expr": "sinf(desired_yaw@L152φ)",
+              "file": "",
+              "line": 198,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.z@L199",
+              "expr": "0",
+              "file": "",
+              "line": 199,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L201",
+              "expr": "vnormalize(vcross(self->z_axis_desired@L193, x_c_des{x=x_c_des.x@L197, y=x_c_des.y@L198, z=x_c_des.z@L199}))",
+              "file": "",
+              "line": 201,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L203",
+              "expr": "vcross(y_axis_desired@L201, self->z_axis_desired@L193)",
+              "file": "",
+              "line": 203,
+              "kind": "let",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L181φ",
+              "expr": "self->z_axis_desired@L193",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L181φ",
+              "expr": "thrust@L190",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L181φ",
+              "expr": "x_axis_desired@L203",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L181φ",
+              "expr": "y_axis_desired@L201",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A2.1",
+          "name": "(pitch==Abs && roll==Abs) && z==Disable",
+          "invariant": "z=Disable && roll=Abs && pitch=Abs",
+          "mode_vectors": 9,
+          "arms": [
+            {
+              "decision": "L181",
+              "arm": 1
+            }
+          ],
+          "equations": [
+            {
+              "name": "cmd_roll@L208",
+              "expr": "radians(setpoint->attitude.roll)",
+              "file": "",
+              "line": 208,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "cmd_pitch@L209",
+              "expr": "-radians(setpoint->attitude.pitch)",
+              "file": "",
+              "line": 209,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "cmd_yaw@L210",
+              "expr": "desired_yaw@L152φ",
+              "file": "",
+              "line": 210,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "cmd_rpy@L212",
+              "expr": "mkvec(cmd_roll@L208, cmd_pitch@L209, cmd_yaw@L210)",
+              "file": "",
+              "line": 212,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "q_cmd@L213",
+              "expr": "rpy2quat(cmd_rpy@L212)",
+              "file": "",
+              "line": 213,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "R_cmd@L214",
+              "expr": "quat2rotmat(q_cmd@L213)",
+              "file": "",
+              "line": 214,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L216",
+              "expr": "mcolumn(R_cmd@L214, 0)",
+              "file": "",
+              "line": 216,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L217",
+              "expr": "mcolumn(R_cmd@L214, 1)",
+              "file": "",
+              "line": 217,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L218",
+              "expr": "mcolumn(R_cmd@L214, 2)",
+              "file": "",
+              "line": 218,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L220",
+              "expr": "setpoint->thrust",
+              "file": "",
+              "line": 220,
+              "kind": "let",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L181φ",
+              "expr": "self->z_axis_desired@L218",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L181φ",
+              "expr": "thrust@L220",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L181φ",
+              "expr": "x_axis_desired@L216",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L181φ",
+              "expr": "y_axis_desired@L217",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A2.2",
+          "name": "else ▸ z==Disable",
+          "invariant": "((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))",
+          "mode_vectors": 72,
+          "arms": [
+            {
+              "decision": "L181",
+              "arm": 2
+            },
+            {
+              "decision": "L242",
+              "arm": 0
+            }
+          ],
+          "equations": [
+            {
+              "name": "target_thrust.x@L225",
+              "expr": "0",
+              "file": "",
+              "line": 225,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.y@L226",
+              "expr": "0",
+              "file": "",
+              "line": 226,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.z@L227",
+              "expr": "self->mass * GRAVITY_MAGNITUDE + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self->ki_z * self->i_error_z@L171",
+              "file": "",
+              "line": 227,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L230",
+              "expr": "vnormalize(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227})",
+              "file": "",
+              "line": 230,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.x@L234",
+              "expr": "cosf(radians(state->attitude.yaw))",
+              "file": "",
+              "line": 234,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.y@L235",
+              "expr": "sinf(radians(state->attitude.yaw))",
+              "file": "",
+              "line": 235,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.z@L236",
+              "expr": "0",
+              "file": "",
+              "line": 236,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L238",
+              "expr": "vnormalize(vcross(self->z_axis_desired@L230, x_c_des{x=x_c_des.x@L234, y=x_c_des.y@L235, z=x_c_des.z@L236}))",
+              "file": "",
+              "line": 238,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L240",
+              "expr": "vcross(y_axis_desired@L238, self->z_axis_desired@L230)",
+              "file": "",
+              "line": 240,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L243",
+              "expr": "setpoint->thrust",
+              "file": "",
+              "line": 243,
+              "kind": "let",
+              "owner": [
+                "L242",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L242φ",
+              "expr": "thrust@L243",
+              "file": "",
+              "line": 242,
+              "kind": "phi",
+              "owner": [
+                "L242",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L181φ",
+              "expr": "self->z_axis_desired@L230",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L181φ",
+              "expr": "thrust@L242φ",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L181φ",
+              "expr": "x_axis_desired@L240",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L181φ",
+              "expr": "y_axis_desired@L238",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A2.3",
+          "name": "else ▸ else",
+          "invariant": "((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))",
+          "mode_vectors": 153,
+          "arms": [
+            {
+              "decision": "L181",
+              "arm": 2
+            },
+            {
+              "decision": "L242",
+              "arm": 1
+            }
+          ],
+          "equations": [
+            {
+              "name": "target_thrust.x@L225",
+              "expr": "0",
+              "file": "",
+              "line": 225,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.y@L226",
+              "expr": "0",
+              "file": "",
+              "line": 226,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "target_thrust.z@L227",
+              "expr": "self->mass * GRAVITY_MAGNITUDE + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self->ki_z * self->i_error_z@L171",
+              "file": "",
+              "line": 227,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L230",
+              "expr": "vnormalize(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227})",
+              "file": "",
+              "line": 230,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.x@L234",
+              "expr": "cosf(radians(state->attitude.yaw))",
+              "file": "",
+              "line": 234,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.y@L235",
+              "expr": "sinf(radians(state->attitude.yaw))",
+              "file": "",
+              "line": 235,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_c_des.z@L236",
+              "expr": "0",
+              "file": "",
+              "line": 236,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L238",
+              "expr": "vnormalize(vcross(self->z_axis_desired@L230, x_c_des{x=x_c_des.x@L234, y=x_c_des.y@L235, z=x_c_des.z@L236}))",
+              "file": "",
+              "line": 238,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L240",
+              "expr": "vcross(y_axis_desired@L238, self->z_axis_desired@L230)",
+              "file": "",
+              "line": 240,
+              "kind": "let",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L245",
+              "expr": "self->massThrust * vdot(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227}, z_axis@L148)",
+              "file": "",
+              "line": 245,
+              "kind": "let",
+              "owner": [
+                "L242",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L242φ",
+              "expr": "thrust@L245",
+              "file": "",
+              "line": 242,
+              "kind": "phi",
+              "owner": [
+                "L242",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->z_axis_desired@L181φ",
+              "expr": "self->z_axis_desired@L230",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "thrust@L181φ",
+              "expr": "thrust@L242φ",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "x_axis_desired@L181φ",
+              "expr": "x_axis_desired@L240",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "y_axis_desired@L181φ",
+              "expr": "y_axis_desired@L238",
+              "file": "",
+              "line": 181,
+              "kind": "phi",
+              "owner": [
+                "L181",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {},
+          "overrides": [],
+          "resets": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "A2.0",
+          "to": "A2.1",
+          "trigger": "mode",
+          "guard": "z=Disable && roll=Abs && pitch=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.0",
+          "to": "A2.2",
+          "trigger": "mode",
+          "guard": "((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))",
+          "reset": []
+        },
+        {
+          "from": "A2.0",
+          "to": "A2.3",
+          "trigger": "mode",
+          "guard": "((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))",
+          "reset": []
+        },
+        {
+          "from": "A2.1",
+          "to": "A2.0",
+          "trigger": "mode",
+          "guard": "x=Abs && y=Abs && z=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.1",
+          "to": "A2.2",
+          "trigger": "mode",
+          "guard": "((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))",
+          "reset": []
+        },
+        {
+          "from": "A2.1",
+          "to": "A2.3",
+          "trigger": "mode",
+          "guard": "((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))",
+          "reset": []
+        },
+        {
+          "from": "A2.2",
+          "to": "A2.0",
+          "trigger": "mode",
+          "guard": "x=Abs && y=Abs && z=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.2",
+          "to": "A2.1",
+          "trigger": "mode",
+          "guard": "z=Disable && roll=Abs && pitch=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.2",
+          "to": "A2.3",
+          "trigger": "mode",
+          "guard": "((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))",
+          "reset": []
+        },
+        {
+          "from": "A2.3",
+          "to": "A2.0",
+          "trigger": "mode",
+          "guard": "x=Abs && y=Abs && z=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.3",
+          "to": "A2.1",
+          "trigger": "mode",
+          "guard": "z=Disable && roll=Abs && pitch=Abs",
+          "reset": []
+        },
+        {
+          "from": "A2.3",
+          "to": "A2.2",
+          "trigger": "mode",
+          "guard": "((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))",
+          "reset": []
+        }
+      ]
+    },
+    {
+      "id": "A3",
+      "kind": "guard",
+      "decisions": [
+        "L306"
+      ],
+      "fields": [],
+      "locations": [
+        {
+          "id": "A3.0",
+          "name": "control -> thrust > 0",
+          "invariant": "control -> thrust > 0",
+          "mode_vectors": 0,
+          "arms": [
+            {
+              "decision": "L306",
+              "arm": 0
+            }
+          ],
+          "equations": [
+            {
+              "name": "guard@L306",
+              "expr": "control->thrust@L298 > 0",
+              "file": "",
+              "line": 306,
+              "kind": "guard",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->roll@L307",
+              "expr": "clamp(M.x@L293, -32000, 32000)",
+              "file": "",
+              "line": 307,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->pitch@L308",
+              "expr": "clamp(M.y@L294, -32000, 32000)",
+              "file": "",
+              "line": 308,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->yaw@L309",
+              "expr": "clamp(-M.z@L295, -32000, 32000)",
+              "file": "",
+              "line": 309,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_roll@L311",
+              "expr": "control->roll@L307",
+              "file": "",
+              "line": 311,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_pitch@L312",
+              "expr": "control->pitch@L308",
+              "file": "",
+              "line": 312,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_yaw@L313",
+              "expr": "control->yaw@L309",
+              "file": "",
+              "line": 313,
+              "kind": "let",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->pitch@L306φ",
+              "expr": "control->pitch@L308",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->roll@L306φ",
+              "expr": "control->roll@L307",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->yaw@L306φ",
+              "expr": "control->yaw@L309",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_pitch@L306φ",
+              "expr": "self->cmd_pitch@L312",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_roll@L306φ",
+              "expr": "self->cmd_roll@L311",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_yaw@L306φ",
+              "expr": "self->cmd_yaw@L313",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                0
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {
+            "self->i_error_m_x": "self->i_error_m_x@L284",
+            "self->i_error_m_y": "self->i_error_m_y@L287",
+            "self->i_error_m_z": "self->i_error_m_z@L290",
+            "self->i_error_x": "self->i_error_x@L174",
+            "self->i_error_y": "self->i_error_y@L177",
+            "self->i_error_z": "self->i_error_z@L171"
+          },
+          "overrides": [],
+          "resets": []
+        },
+        {
+          "id": "A3.1",
+          "name": "!(control -> thrust > 0)",
+          "invariant": "!(control -> thrust > 0)",
+          "mode_vectors": 0,
+          "arms": [
+            {
+              "decision": "L306",
+              "arm": 1
+            }
+          ],
+          "equations": [
+            {
+              "name": "guard@L306",
+              "expr": "!(control->thrust@L298 > 0)",
+              "file": "",
+              "line": 306,
+              "kind": "guard",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->roll@L317",
+              "expr": "0",
+              "file": "",
+              "line": 317,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->pitch@L318",
+              "expr": "0",
+              "file": "",
+              "line": 318,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->yaw@L319",
+              "expr": "0",
+              "file": "",
+              "line": 319,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_roll@L321",
+              "expr": "control->roll@L317",
+              "file": "",
+              "line": 321,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_pitch@L322",
+              "expr": "control->pitch@L318",
+              "file": "",
+              "line": 322,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_yaw@L323",
+              "expr": "control->yaw@L319",
+              "file": "",
+              "line": 323,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "call@L325",
+              "expr": "controllerMellingerReset(self)",
+              "file": "",
+              "line": 325,
+              "kind": "inline-reset",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_x@L95",
+              "expr": "0",
+              "file": "",
+              "line": 95,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_y@L96",
+              "expr": "0",
+              "file": "",
+              "line": 96,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_z@L97",
+              "expr": "0",
+              "file": "",
+              "line": 97,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_m_x@L98",
+              "expr": "0",
+              "file": "",
+              "line": 98,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_m_y@L99",
+              "expr": "0",
+              "file": "",
+              "line": 99,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->i_error_m_z@L100",
+              "expr": "0",
+              "file": "",
+              "line": 100,
+              "kind": "let",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->pitch@L306φ",
+              "expr": "control->pitch@L318",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->roll@L306φ",
+              "expr": "control->roll@L317",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "control->yaw@L306φ",
+              "expr": "control->yaw@L319",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_pitch@L306φ",
+              "expr": "self->cmd_pitch@L322",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_roll@L306φ",
+              "expr": "self->cmd_roll@L321",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "self->cmd_yaw@L306φ",
+              "expr": "self->cmd_yaw@L323",
+              "file": "",
+              "line": 306,
+              "kind": "phi",
+              "owner": [
+                "L306",
+                1
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            }
+          ],
+          "updates": {
+            "self->i_error_m_x": "self->i_error_m_x@L98",
+            "self->i_error_m_y": "self->i_error_m_y@L99",
+            "self->i_error_m_z": "self->i_error_m_z@L100",
+            "self->i_error_x": "self->i_error_x@L95",
+            "self->i_error_y": "self->i_error_y@L96",
+            "self->i_error_z": "self->i_error_z@L97"
+          },
+          "overrides": [],
+          "resets": [
+            "controllerMellingerReset(self)"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "A3.0",
+          "to": "A3.1",
+          "trigger": "guard",
+          "guard": "!(control -> thrust > 0)",
+          "reset": [
+            "controllerMellingerReset(self)"
+          ]
+        },
+        {
+          "from": "A3.1",
+          "to": "A3.0",
+          "trigger": "guard",
+          "guard": "control -> thrust > 0",
+          "reset": []
+        }
+      ]
+    }
+  ],
+  "shared_flow": {
+    "equations": [
+      {
+        "name": "control->controlMode@L133",
+        "expr": "controlModeLegacy",
+        "file": "",
+        "line": 133,
+        "kind": "let",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "dt@L139",
+        "expr": "(float)(1.0f / ATTITUDE_RATE)",
+        "file": "",
+        "line": 139,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "setpointPos@L142",
+        "expr": "mkvec(setpoint->position.x, setpoint->position.y, setpoint->position.z)",
+        "file": "",
+        "line": 142,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "setpointVel@L143",
+        "expr": "mkvec(setpoint->velocity.x, setpoint->velocity.y, setpoint->velocity.z)",
+        "file": "",
+        "line": 143,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "statePos@L144",
+        "expr": "mkvec(state->position.x, state->position.y, state->position.z)",
+        "file": "",
+        "line": 144,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "stateVel@L145",
+        "expr": "mkvec(state->velocity.x, state->velocity.y, state->velocity.z)",
+        "file": "",
+        "line": 145,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "q@L146",
+        "expr": "mkquat(state->attitudeQuaternion.x, state->attitudeQuaternion.y, state->attitudeQuaternion.z, state->attitudeQuaternion.w)",
+        "file": "",
+        "line": 146,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "R@L147",
+        "expr": "quat2rotmat(q@L146)",
+        "file": "",
+        "line": 147,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "z_axis@L148",
+        "expr": "mcolumn(R@L147, 2)",
+        "file": "",
+        "line": 148,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "r_error@L164",
+        "expr": "vsub(setpointPos@L142, statePos@L144)",
+        "file": "",
+        "line": 164,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "v_error@L167",
+        "expr": "vsub(setpointVel@L143, stateVel@L145)",
+        "file": "",
+        "line": 167,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_z@L170",
+        "expr": "self->i_error_z + (r_error@L164.z * dt@L139)",
+        "file": "",
+        "line": 170,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_z@L171",
+        "expr": "clamp(self->i_error_z@L170, -self->i_range_z, self->i_range_z)",
+        "file": "",
+        "line": 171,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_x@L173",
+        "expr": "self->i_error_x + (r_error@L164.x * dt@L139)",
+        "file": "",
+        "line": 173,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_x@L174",
+        "expr": "clamp(self->i_error_x@L173, -self->i_range_xy, self->i_range_xy)",
+        "file": "",
+        "line": 174,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_y@L176",
+        "expr": "self->i_error_y + (r_error@L164.y * dt@L139)",
+        "file": "",
+        "line": 176,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_y@L177",
+        "expr": "clamp(self->i_error_y@L176, -self->i_range_xy, self->i_range_xy)",
+        "file": "",
+        "line": 177,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "x@L251",
+        "expr": "q@L146.x",
+        "file": "",
+        "line": 251,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "y@L252",
+        "expr": "q@L146.y",
+        "file": "",
+        "line": 252,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "z@L253",
+        "expr": "q@L146.z",
+        "file": "",
+        "line": 253,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "w@L254",
+        "expr": "q@L146.w",
+        "file": "",
+        "line": 254,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "eR.x@L255",
+        "expr": "(-1 + 2 * fsqr(x@L251) + 2 * fsqr(y@L252)) * y_axis_desired@L181φ.z + self->z_axis_desired@L181φ.y - 2 * (x@L251 * y_axis_desired@L181φ.x * z@L253 + y@L252 * y_axis_desired@L181φ.y * z@L253 - x@L251 * y@L252 * self->z_axis_desired@L181φ.x + fsqr(x@L251) * self->z_axis_desired@L181φ.y + fsqr(z@L253) * self->z_axis_desired@L181φ.y - y@L252 * z@L253 * self->z_axis_desired@L181φ.z) + 2 * w@L254 * (-(y@L252 * y_axis_desired@L181φ.x) - z@L253 * self->z_axis_desired@L181φ.x + x@L251 * (y_axis_desired@L181φ.y + self->z_axis_desired@L181φ.z))",
+        "file": "",
+        "line": 255,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "eR.y@L256",
+        "expr": "x_axis_desired@L181φ.z - self->z_axis_desired@L181φ.x - 2 * (fsqr(x@L251) * x_axis_desired@L181φ.z + y@L252 * (x_axis_desired@L181φ.z * y@L252 - x_axis_desired@L181φ.y * z@L253) - (fsqr(y@L252) + fsqr(z@L253)) * self->z_axis_desired@L181φ.x + x@L251 * (-(x_axis_desired@L181φ.x * z@L253) + y@L252 * self->z_axis_desired@L181φ.y + z@L253 * self->z_axis_desired@L181φ.z) + w@L254 * (x@L251 * x_axis_desired@L181φ.y + z@L253 * self->z_axis_desired@L181φ.y - y@L252 * (x_axis_desired@L181φ.x + self->z_axis_desired@L181φ.z)))",
+        "file": "",
+        "line": 256,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "eR.z@L257",
+        "expr": "y_axis_desired@L181φ.x - 2 * (y@L252 * (x@L251 * x_axis_desired@L181φ.x + y@L252 * y_axis_desired@L181φ.x - x@L251 * y_axis_desired@L181φ.y) + w@L254 * (x@L251 * x_axis_desired@L181φ.z + y@L252 * y_axis_desired@L181φ.z)) + 2 * (-(x_axis_desired@L181φ.z * y@L252) + w@L254 * (x_axis_desired@L181φ.x + y_axis_desired@L181φ.y) + x@L251 * y_axis_desired@L181φ.z) * z@L253 - 2 * y_axis_desired@L181φ.x * fsqr(z@L253) + x_axis_desired@L181φ.y * (-1 + 2 * fsqr(x@L251) + 2 * fsqr(z@L253))",
+        "file": "",
+        "line": 257,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "eR.y@L260",
+        "expr": "-eR.y@L256",
+        "file": "",
+        "line": 260,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_roll@L263",
+        "expr": "0",
+        "file": "",
+        "line": 263,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_pitch@L264",
+        "expr": "0",
+        "file": "",
+        "line": 264,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "stateAttitudeRateRoll@L266",
+        "expr": "radians(sensors->gyro.x)",
+        "file": "",
+        "line": 266,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "stateAttitudeRatePitch@L267",
+        "expr": "-radians(sensors->gyro.y)",
+        "file": "",
+        "line": 267,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "stateAttitudeRateYaw@L268",
+        "expr": "radians(sensors->gyro.z)",
+        "file": "",
+        "line": 268,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "ew.x@L270",
+        "expr": "radians(setpoint->attitudeRate.roll) - stateAttitudeRateRoll@L266",
+        "file": "",
+        "line": 270,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "ew.y@L271",
+        "expr": "-radians(setpoint->attitudeRate.pitch) - stateAttitudeRatePitch@L267",
+        "file": "",
+        "line": 271,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "ew.z@L272",
+        "expr": "radians(setpoint->attitudeRate.yaw) - stateAttitudeRateYaw@L268",
+        "file": "",
+        "line": 272,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_roll@L274",
+        "expr": "((radians(setpoint->attitudeRate.roll) - self->prev_setpoint_omega_roll) - (stateAttitudeRateRoll@L266 - self->prev_omega_roll)) / dt@L139",
+        "file": "",
+        "line": 274,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_pitch@L275",
+        "expr": "(-(radians(setpoint->attitudeRate.pitch) - self->prev_setpoint_omega_pitch) - (stateAttitudeRatePitch@L267 - self->prev_omega_pitch)) / dt@L139",
+        "file": "",
+        "line": 275,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_roll@L273?",
+        "expr": "ite(self->prev_omega_roll == self->prev_omega_roll, err_d_roll@L274, err_d_roll@L263)",
+        "file": "",
+        "line": 273,
+        "kind": "merge",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "err_d_pitch@L273?",
+        "expr": "ite(self->prev_omega_roll == self->prev_omega_roll, err_d_pitch@L275, err_d_pitch@L264)",
+        "file": "",
+        "line": 273,
+        "kind": "merge",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->prev_omega_roll@L277",
+        "expr": "stateAttitudeRateRoll@L266",
+        "file": "",
+        "line": 277,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->prev_omega_pitch@L278",
+        "expr": "stateAttitudeRatePitch@L267",
+        "file": "",
+        "line": 278,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->prev_setpoint_omega_roll@L279",
+        "expr": "radians(setpoint->attitudeRate.roll)",
+        "file": "",
+        "line": 279,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->prev_setpoint_omega_pitch@L280",
+        "expr": "radians(setpoint->attitudeRate.pitch)",
+        "file": "",
+        "line": 280,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_x@L283",
+        "expr": "self->i_error_m_x + ((-eR.x@L255) * dt@L139)",
+        "file": "",
+        "line": 283,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_x@L284",
+        "expr": "clamp(self->i_error_m_x@L283, -self->i_range_m_xy, self->i_range_m_xy)",
+        "file": "",
+        "line": 284,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_y@L286",
+        "expr": "self->i_error_m_y + ((-eR.y@L260) * dt@L139)",
+        "file": "",
+        "line": 286,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_y@L287",
+        "expr": "clamp(self->i_error_m_y@L286, -self->i_range_m_xy, self->i_range_m_xy)",
+        "file": "",
+        "line": 287,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_z@L289",
+        "expr": "self->i_error_m_z + ((-eR.z@L257) * dt@L139)",
+        "file": "",
+        "line": 289,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->i_error_m_z@L290",
+        "expr": "clamp(self->i_error_m_z@L289, -self->i_range_m_z, self->i_range_m_z)",
+        "file": "",
+        "line": 290,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "M.x@L293",
+        "expr": "-self->kR_xy * eR.x@L255 + self->kw_xy * ew.x@L270 + self->ki_m_xy * self->i_error_m_x@L284 + self->kd_omega_rp * err_d_roll@L273?",
+        "file": "",
+        "line": 293,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "M.y@L294",
+        "expr": "-self->kR_xy * eR.y@L260 + self->kw_xy * ew.y@L271 + self->ki_m_xy * self->i_error_m_y@L287 + self->kd_omega_rp * err_d_pitch@L273?",
+        "file": "",
+        "line": 294,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "M.z@L295",
+        "expr": "-self->kR_z * eR.z@L257 + self->kw_z * ew.z@L272 + self->ki_m_z * self->i_error_m_z@L290",
+        "file": "",
+        "line": 295,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "control->thrust@L298",
+        "expr": "thrust@L181φ",
+        "file": "",
+        "line": 298,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->cmd_thrust@L300",
+        "expr": "control->thrust@L298",
+        "file": "",
+        "line": 300,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->r_roll@L301",
+        "expr": "radians(sensors->gyro.x)",
+        "file": "",
+        "line": 301,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->r_pitch@L302",
+        "expr": "-radians(sensors->gyro.y)",
+        "file": "",
+        "line": 302,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->r_yaw@L303",
+        "expr": "radians(sensors->gyro.z)",
+        "file": "",
+        "line": 303,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "self->accelz@L304",
+        "expr": "sensors->acc.z",
+        "file": "",
+        "line": 304,
+        "kind": "let",
+        "owner": null,
+        "rate": [
+          "ATTITUDE_RATE"
+        ]
+      },
+      {
+        "name": "desired_yaw@L131",
+        "expr": "0",
+        "file": "",
+        "line": 131,
+        "kind": "let",
+        "owner": null,
+        "rate": []
+      }
+    ],
+    "updates": {
+      "control->controlMode": "control->controlMode@L133",
+      "control->pitch": "control->pitch@L306φ",
+      "control->roll": "control->roll@L306φ",
+      "control->thrust": "control->thrust@L298",
+      "control->yaw": "control->yaw@L306φ",
+      "self->accelz": "self->accelz@L304",
+      "self->cmd_pitch": "self->cmd_pitch@L306φ",
+      "self->cmd_roll": "self->cmd_roll@L306φ",
+      "self->cmd_thrust": "self->cmd_thrust@L300",
+      "self->cmd_yaw": "self->cmd_yaw@L306φ",
+      "self->prev_omega_pitch": "self->prev_omega_pitch@L278",
+      "self->prev_omega_roll": "self->prev_omega_roll@L277",
+      "self->prev_setpoint_omega_pitch": "self->prev_setpoint_omega_pitch@L280",
+      "self->prev_setpoint_omega_roll": "self->prev_setpoint_omega_roll@L279",
+      "self->r_pitch": "self->r_pitch@L302",
+      "self->r_roll": "self->r_roll@L301",
+      "self->r_yaw": "self->r_yaw@L303",
+      "self->z_axis_desired": "self->z_axis_desired@L181φ"
+    }
+  },
+  "decisions": [
+    {
+      "id": "L152",
+      "kind": "mode",
+      "lines": [
+        152,
+        154,
+        156
+      ],
+      "arms": [
+        {
+          "index": 0,
+          "text": "yaw==Velocity",
+          "nested": []
+        },
+        {
+          "index": 1,
+          "text": "yaw==Abs",
+          "nested": []
+        },
+        {
+          "index": 2,
+          "text": "quat==Abs",
+          "nested": []
+        },
+        {
+          "index": 3,
+          "text": "else",
+          "nested": []
+        }
+      ]
+    },
+    {
+      "id": "L181",
+      "kind": "mode",
+      "lines": [
+        181,
+        204
+      ],
+      "arms": [
+        {
+          "index": 0,
+          "text": "(x==Abs && y==Abs) && z==Abs",
+          "nested": []
+        },
+        {
+          "index": 1,
+          "text": "(pitch==Abs && roll==Abs) && z==Disable",
+          "nested": []
+        },
+        {
+          "index": 2,
+          "text": "else",
+          "nested": [
+            "L242"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L242",
+      "kind": "mode",
+      "lines": [
+        242
+      ],
+      "arms": [
+        {
+          "index": 0,
+          "text": "z==Disable",
+          "nested": []
+        },
+        {
+          "index": 1,
+          "text": "else",
+          "nested": []
+        }
+      ]
+    },
+    {
+      "id": "L306",
+      "kind": "guard",
+      "lines": [
+        306
+      ],
+      "arms": [
+        {
+          "index": 0,
+          "text": "control -> thrust > 0",
+          "nested": []
+        },
+        {
+          "index": 1,
+          "text": "else",
+          "nested": []
+        }
+      ]
+    }
+  ],
+  "reachable_modes_only": false,
+  "product": [
+    {
+      "id": "q0",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Velocity",
+        "mode_vectors": 27,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q1",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Velocity",
+        "mode_vectors": 27,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q2",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Velocity",
+        "mode_vectors": 27,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q3",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Velocity",
+        "mode_vectors": 27,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q4",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Velocity) || (z=Disable && roll∈{Disable,Velocity} && yaw=Velocity))",
+        "mode_vectors": 216,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q5",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Velocity) || (z=Disable && roll∈{Disable,Velocity} && yaw=Velocity))",
+        "mode_vectors": 216,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q6",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Velocity) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Velocity))",
+        "mode_vectors": 459,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q7",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 0
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Velocity) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Velocity))",
+        "mode_vectors": 459,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q8",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Abs",
+        "mode_vectors": 27,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q9",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Abs",
+        "mode_vectors": 27,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q10",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Abs",
+        "mode_vectors": 27,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q11",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Abs",
+        "mode_vectors": 27,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q12",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Abs) || (z=Disable && roll∈{Disable,Velocity} && yaw=Abs))",
+        "mode_vectors": 216,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q13",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Abs) || (z=Disable && roll∈{Disable,Velocity} && yaw=Abs))",
+        "mode_vectors": 216,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q14",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Abs) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Abs) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Abs))",
+        "mode_vectors": 459,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q15",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 1
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Abs) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Abs) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Abs))",
+        "mode_vectors": 459,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q16",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Disable && quat=Abs",
+        "mode_vectors": 9,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q17",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Disable && quat=Abs",
+        "mode_vectors": 9,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q18",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Disable && quat=Abs",
+        "mode_vectors": 9,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q19",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Disable && quat=Abs",
+        "mode_vectors": 9,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q20",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Disable && quat=Abs) || (z=Disable && roll∈{Disable,Velocity} && yaw=Disable && quat=Abs))",
+        "mode_vectors": 72,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q21",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Disable && quat=Abs) || (z=Disable && roll∈{Disable,Velocity} && yaw=Disable && quat=Abs))",
+        "mode_vectors": 72,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q22",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Disable && quat=Abs) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat=Abs) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat=Abs))",
+        "mode_vectors": 153,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q23",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 2
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Disable && quat=Abs) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat=Abs) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat=Abs))",
+        "mode_vectors": 153,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q24",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Disable && quat∈{Disable,Velocity}",
+        "mode_vectors": 18,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q25",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "x=Abs && y=Abs && z=Abs && yaw=Disable && quat∈{Disable,Velocity}",
+        "mode_vectors": 18,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q26",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Disable && quat∈{Disable,Velocity}",
+        "mode_vectors": 18,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q27",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "z=Disable && roll=Abs && pitch=Abs && yaw=Disable && quat∈{Disable,Velocity}",
+        "mode_vectors": 18,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q28",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Disable && quat∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity} && yaw=Disable && quat∈{Disable,Velocity}))",
+        "mode_vectors": 144,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q29",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 0
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Disable && pitch∈{Disable,Velocity} && yaw=Disable && quat∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity} && yaw=Disable && quat∈{Disable,Velocity}))",
+        "mode_vectors": 144,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    },
+    {
+      "id": "q30",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 0
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Disable && quat∈{Disable,Velocity}) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat∈{Disable,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat∈{Disable,Velocity}))",
+        "mode_vectors": 306,
+        "guard": [
+          "control -> thrust > 0"
+        ]
+      }
+    },
+    {
+      "id": "q31",
+      "signature": [
+        {
+          "decision": "L152",
+          "arm": 3
+        },
+        {
+          "decision": "L181",
+          "arm": 2
+        },
+        {
+          "decision": "L242",
+          "arm": 1
+        },
+        {
+          "decision": "L306",
+          "arm": 1
+        }
+      ],
+      "invariant": {
+        "mode": "((z=Velocity && yaw=Disable && quat∈{Disable,Velocity}) || (y∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat∈{Disable,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity} && yaw=Disable && quat∈{Disable,Velocity}))",
+        "mode_vectors": 306,
+        "guard": [
+          "!(control -> thrust > 0)"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "inlined from other functions: controllerMellingerReset (controller_mellinger.c)"
+  ]
+}

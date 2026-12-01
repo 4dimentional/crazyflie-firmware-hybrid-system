@@ -1,0 +1,92 @@
+== Mode vectors reaching the controller: 89
+   IFDS tabulation over the CFGs of 34 functions in 17 files (4 rounds, 606055 path edges); entry points: commanderInit, extRxInit, commanderCrtpCB, handleMemRead, handleMemWrite, extRxTask, stabilizerTask
+           x          y          z       roll      pitch        yaw       quat  velocity_body   from
+         Abs        Abs        Abs    Disable    Disable        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+         Abs        Abs        Abs    Disable    Disable        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+11 more)
+         Abs        Abs        Abs    Disable    Disable        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+         Abs        Abs        Abs    Disable    Disable    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder
+     Disable    Disable        Abs        Abs        Abs   Velocity        Abs      false   fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut  (+1 more)
+     Disable    Disable        Abs        Abs        Abs   Velocity    Disable      false   crtpCommanderGenericDecodeSetpoint > zDistanceDecoder  (+15 more)
+     Disable    Disable        Abs        Abs        Abs   Velocity    Disable       true   hoverDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut  (+3 more)
+     Disable    Disable    Disable        Abs        Abs        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable        Abs        Abs        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable        Abs        Abs        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable        Abs        Abs    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable        Abs        Abs    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable        Abs        Abs   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable        Abs        Abs   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+31 more)
+     Disable    Disable    Disable        Abs        Abs   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+3 more)
+     Disable    Disable    Disable        Abs   Velocity        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable        Abs   Velocity        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable        Abs   Velocity        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable        Abs   Velocity    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable        Abs   Velocity    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable        Abs   Velocity   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable        Abs   Velocity   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable        Abs   Velocity   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable    Disable    Disable    Disable    Disable      false   init  (+5 more)
+     Disable    Disable    Disable   Velocity        Abs        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity        Abs        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable   Velocity        Abs        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable   Velocity        Abs    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity        Abs    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable   Velocity        Abs   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity        Abs   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable   Velocity        Abs   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable   Velocity   Velocity        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity   Velocity        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable    Disable   Velocity   Velocity        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable   Velocity   Velocity    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity   Velocity    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable    Disable   Velocity   Velocity   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable    Disable   Velocity   Velocity   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+11 more)
+     Disable    Disable    Disable   Velocity   Velocity   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs        Abs        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity        Abs        Abs        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity        Abs        Abs        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs        Abs    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity        Abs        Abs    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs        Abs   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs        Abs   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+23 more)
+     Disable    Disable   Velocity        Abs        Abs   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+3 more)
+     Disable    Disable   Velocity        Abs   Velocity        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity        Abs   Velocity        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity        Abs   Velocity        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs   Velocity    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity        Abs   Velocity    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity        Abs   Velocity   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity        Abs   Velocity   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity        Abs   Velocity   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity        Abs        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity        Abs        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity   Velocity        Abs        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity        Abs    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity        Abs    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity        Abs   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity        Abs   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity   Velocity        Abs   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity   Velocity        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity   Velocity        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity   Velocity   Velocity        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity   Velocity    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity   Velocity    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+     Disable    Disable   Velocity   Velocity   Velocity   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+     Disable    Disable   Velocity   Velocity   Velocity   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+     Disable    Disable   Velocity   Velocity   Velocity   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity        Abs    Disable    Disable   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder  (+1 more)
+    Velocity   Velocity    Disable    Disable    Disable        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity    Disable    Disable    Disable        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+    Velocity   Velocity    Disable    Disable    Disable        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity    Disable    Disable    Disable    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity    Disable    Disable    Disable    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity    Disable    Disable    Disable   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity    Disable    Disable    Disable   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+    Velocity   Velocity    Disable    Disable    Disable   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity   Velocity    Disable    Disable        Abs        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity   Velocity    Disable    Disable        Abs    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+9 more)
+    Velocity   Velocity   Velocity    Disable    Disable        Abs    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity   Velocity    Disable    Disable    Disable        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity   Velocity    Disable    Disable    Disable    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+1 more)
+    Velocity   Velocity   Velocity    Disable    Disable   Velocity        Abs      false   crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint
+    Velocity   Velocity   Velocity    Disable    Disable   Velocity    Disable      false   init > crtpCommanderRpytDecodeSetpoint  (+11 more)
+    Velocity   Velocity   Velocity    Disable    Disable   Velocity    Disable       true   crtpCommanderGenericDecodeSetpoint > hoverDecoder > crtpCommanderRpytDecodeSetpoint  (+1 more)

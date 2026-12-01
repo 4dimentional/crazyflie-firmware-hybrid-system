@@ -20,8 +20,7 @@ PController  L121  {fn: controllerMellinger, sp: setpoint}
           PModePred  {op: ==, field: z, modeConst: modeDisable}
         PModeBranch  <else>  L242
           PModePred  <cond>  {op: ==, field: z, modeConst: modeDisable}
-    PContGuard  <else>  L273
-      PContPred  <cond>  {op: ==, lhs: self -> prev_omega_roll, rhs: self -> prev_omega_roll}
+    PNanCheck  <else>  L273  {op: ==, v: self -> prev_omega_roll}
     PContGuard  <else>  L306
       PContPred  <cond>  {op: >, lhs: control -> thrust, rhs: 0}
       PResetCall  <else>  L325  {fn: controllerMellingerReset}

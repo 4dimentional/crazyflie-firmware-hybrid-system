@@ -1,0 +1,277 @@
+== Hybrid automaton: controllerMellinger
+form          H = A1 ∥ A2 ∥ A3   (synchronous parallel composition; one function call = one step)
+mode vector   v = sp->mode.(x, y, z, roll, pitch, yaw, quat) ∈ {Disable, Abs, Velocity}^7  (2187 vectors, all considered)
+rates         L135 ATTITUDE_RATE (early return)   equations tagged @RATE run only on that rate's ticks
+X state  (10) self->i_error_m_x, self->i_error_m_y, self->i_error_m_z, self->i_error_x, self->i_error_y
+                self->i_error_z, self->prev_omega_pitch, self->prev_omega_roll, self->prev_setpoint_omega_pitch
+                self->prev_setpoint_omega_roll
+H held   ( 0) -
+P params (19) self->i_range_m_xy, self->i_range_m_z, self->i_range_xy, self->i_range_z, self->kR_xy, self->kR_z
+                self->kd_omega_rp, self->kd_xy, self->kd_z, self->ki_m_xy, self->ki_m_z, self->ki_xy, self->ki_z
+                self->kp_xy, self->kp_z, self->kw_xy, self->kw_z, self->mass, self->massThrust
+U inputs (35) sensors->acc.z, sensors->gyro.x, sensors->gyro.y, sensors->gyro.z, setpoint->acceleration.x
+                setpoint->acceleration.y, setpoint->acceleration.z, setpoint->attitude.pitch
+                setpoint->attitude.roll, setpoint->attitude.yaw, setpoint->attitudeQuaternion.w
+                setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z
+                setpoint->attitudeRate.pitch, setpoint->attitudeRate.roll, setpoint->attitudeRate.yaw
+                setpoint->position.x, setpoint->position.y, setpoint->position.z, setpoint->thrust
+                setpoint->velocity.x, setpoint->velocity.y, setpoint->velocity.z, state->attitude.yaw
+                state->attitudeQuaternion.w, state->attitudeQuaternion.x, state->attitudeQuaternion.y
+                state->attitudeQuaternion.z, state->position.x, state->position.y, state->position.z
+                state->velocity.x, state->velocity.y, state->velocity.z
+Y output (24) control->controlMode, control->pitch, control->roll, control->thrust, control->yaw, self->accelz
+                self->cmd_pitch, self->cmd_roll, self->cmd_thrust, self->cmd_yaw, self->i_error_m_x
+                self->i_error_m_y, self->i_error_m_z, self->i_error_x, self->i_error_y, self->i_error_z
+                self->prev_omega_pitch, self->prev_omega_roll, self->prev_setpoint_omega_pitch
+                self->prev_setpoint_omega_roll, self->r_pitch, self->r_roll, self->r_yaw, self->z_axis_desired
+flat product  32 locations = 4 × 4 × 2
+note: inlined from other functions: controllerMellingerReset (controller_mellinger.c)
+
+=== A1: mode fields yaw, quat  (decisions L152)
+locations
+  A1.0  yaw==Velocity
+        Inv: yaw=Velocity   [3 local vectors]
+        desired_yaw@L153 = radians(state->attitude.yaw + setpoint->attitudeRate.yaw * dt@L139)   @ATTITUDE_RATE
+        desired_yaw@L152φ = desired_yaw@L153   @ATTITUDE_RATE
+  A1.1  yaw==Abs
+        Inv: yaw=Abs   [3 local vectors]
+        desired_yaw@L155 = radians(setpoint->attitude.yaw)   @ATTITUDE_RATE
+        desired_yaw@L152φ = desired_yaw@L155   @ATTITUDE_RATE
+  A1.2  quat==Abs
+        Inv: yaw=Disable && quat=Abs   [1 local vectors]
+        setpointQuat@L157 = mkquat(setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z, setpoint->attitudeQuaterni...
+        rpy@L158 = quat2rpy(setpointQuat@L157)   @ATTITUDE_RATE
+        desired_yaw@L159 = rpy@L158.z   @ATTITUDE_RATE
+        desired_yaw@L152φ = desired_yaw@L159   @ATTITUDE_RATE
+  A1.3  else
+        Inv: yaw=Disable && quat∈{Disable,Velocity}   [2 local vectors]
+        desired_yaw@L152φ = desired_yaw@L131   @ATTITUDE_RATE
+edges
+  A1.0 -> A1.1   [mode] when yaw=Abs
+  A1.0 -> A1.2   [mode] when yaw=Disable && quat=Abs
+  A1.0 -> A1.3   [mode] when yaw=Disable && quat∈{Disable,Velocity}
+  A1.1 -> A1.0   [mode] when yaw=Velocity
+  A1.1 -> A1.2   [mode] when yaw=Disable && quat=Abs
+  A1.1 -> A1.3   [mode] when yaw=Disable && quat∈{Disable,Velocity}
+  A1.2 -> A1.0   [mode] when yaw=Velocity
+  A1.2 -> A1.1   [mode] when yaw=Abs
+  A1.2 -> A1.3   [mode] when yaw=Disable && quat∈{Disable,Velocity}
+  A1.3 -> A1.0   [mode] when yaw=Velocity
+  A1.3 -> A1.1   [mode] when yaw=Abs
+  A1.3 -> A1.2   [mode] when yaw=Disable && quat=Abs
+
+=== A2: mode fields x, y, z, roll, pitch  (decisions L181)
+locations
+  A2.0  (x==Abs && y==Abs) && z==Abs
+        Inv: x=Abs && y=Abs && z=Abs   [9 local vectors]
+        target_thrust.x@L185 = self->mass * setpoint->acceleration.x + self->kp_xy * r_error@L164.x + self->kd_xy * v_error@L167.x + self->ki_xy * self->i_er...
+        target_thrust.y@L186 = self->mass * setpoint->acceleration.y + self->kp_xy * r_error@L164.y + self->kd_xy * v_error@L167.y + self->ki_xy * self->i_er...
+        target_thrust.z@L187 = self->mass * (setpoint->acceleration.z + GRAVITY_MAGNITUDE) + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self...
+        thrust@L190 = self->massThrust * vdot(target_thrust{x=target_thrust.x@L185, y=target_thrust.y@L186, z=target_thrust.z@L187}, z_axis@L148)   @ATTITUDE...
+        self->z_axis_desired@L193 = vnormalize(target_thrust{x=target_thrust.x@L185, y=target_thrust.y@L186, z=target_thrust.z@L187})   @ATTITUDE_RATE
+        x_c_des.x@L197 = cosf(desired_yaw@L152φ)   @ATTITUDE_RATE
+        x_c_des.y@L198 = sinf(desired_yaw@L152φ)   @ATTITUDE_RATE
+        x_c_des.z@L199 = 0   @ATTITUDE_RATE
+        y_axis_desired@L201 = vnormalize(vcross(self->z_axis_desired@L193, x_c_des{x=x_c_des.x@L197, y=x_c_des.y@L198, z=x_c_des.z@L199}))   @ATTITUDE_RATE
+        x_axis_desired@L203 = vcross(y_axis_desired@L201, self->z_axis_desired@L193)   @ATTITUDE_RATE
+        self->z_axis_desired@L181φ = self->z_axis_desired@L193   @ATTITUDE_RATE
+        thrust@L181φ = thrust@L190   @ATTITUDE_RATE
+        x_axis_desired@L181φ = x_axis_desired@L203   @ATTITUDE_RATE
+        y_axis_desired@L181φ = y_axis_desired@L201   @ATTITUDE_RATE
+  A2.1  (pitch==Abs && roll==Abs) && z==Disable
+        Inv: z=Disable && roll=Abs && pitch=Abs   [9 local vectors]
+        cmd_roll@L208 = radians(setpoint->attitude.roll)   @ATTITUDE_RATE
+        cmd_pitch@L209 = -radians(setpoint->attitude.pitch)   @ATTITUDE_RATE
+        cmd_yaw@L210 = desired_yaw@L152φ   @ATTITUDE_RATE
+        cmd_rpy@L212 = mkvec(cmd_roll@L208, cmd_pitch@L209, cmd_yaw@L210)   @ATTITUDE_RATE
+        q_cmd@L213 = rpy2quat(cmd_rpy@L212)   @ATTITUDE_RATE
+        R_cmd@L214 = quat2rotmat(q_cmd@L213)   @ATTITUDE_RATE
+        x_axis_desired@L216 = mcolumn(R_cmd@L214, 0)   @ATTITUDE_RATE
+        y_axis_desired@L217 = mcolumn(R_cmd@L214, 1)   @ATTITUDE_RATE
+        self->z_axis_desired@L218 = mcolumn(R_cmd@L214, 2)   @ATTITUDE_RATE
+        thrust@L220 = setpoint->thrust   @ATTITUDE_RATE
+        self->z_axis_desired@L181φ = self->z_axis_desired@L218   @ATTITUDE_RATE
+        thrust@L181φ = thrust@L220   @ATTITUDE_RATE
+        x_axis_desired@L181φ = x_axis_desired@L216   @ATTITUDE_RATE
+        y_axis_desired@L181φ = y_axis_desired@L217   @ATTITUDE_RATE
+  A2.2  else ▸ z==Disable
+        Inv: ((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))   [72 local vectors]
+        target_thrust.x@L225 = 0   @ATTITUDE_RATE
+        target_thrust.y@L226 = 0   @ATTITUDE_RATE
+        target_thrust.z@L227 = self->mass * GRAVITY_MAGNITUDE + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self->ki_z * self->i_error_z@L171...
+        self->z_axis_desired@L230 = vnormalize(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227})   @ATTITUDE_RATE
+        x_c_des.x@L234 = cosf(radians(state->attitude.yaw))   @ATTITUDE_RATE
+        x_c_des.y@L235 = sinf(radians(state->attitude.yaw))   @ATTITUDE_RATE
+        x_c_des.z@L236 = 0   @ATTITUDE_RATE
+        y_axis_desired@L238 = vnormalize(vcross(self->z_axis_desired@L230, x_c_des{x=x_c_des.x@L234, y=x_c_des.y@L235, z=x_c_des.z@L236}))   @ATTITUDE_RATE
+        x_axis_desired@L240 = vcross(y_axis_desired@L238, self->z_axis_desired@L230)   @ATTITUDE_RATE
+        thrust@L243 = setpoint->thrust   @ATTITUDE_RATE
+        thrust@L242φ = thrust@L243   @ATTITUDE_RATE
+        self->z_axis_desired@L181φ = self->z_axis_desired@L230   @ATTITUDE_RATE
+        thrust@L181φ = thrust@L242φ   @ATTITUDE_RATE
+        x_axis_desired@L181φ = x_axis_desired@L240   @ATTITUDE_RATE
+        y_axis_desired@L181φ = y_axis_desired@L238   @ATTITUDE_RATE
+  A2.3  else ▸ else
+        Inv: ((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))   [153 local vectors]
+        target_thrust.x@L225 = 0   @ATTITUDE_RATE
+        target_thrust.y@L226 = 0   @ATTITUDE_RATE
+        target_thrust.z@L227 = self->mass * GRAVITY_MAGNITUDE + self->kp_z * r_error@L164.z + self->kd_z * v_error@L167.z + self->ki_z * self->i_error_z@L171...
+        self->z_axis_desired@L230 = vnormalize(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227})   @ATTITUDE_RATE
+        x_c_des.x@L234 = cosf(radians(state->attitude.yaw))   @ATTITUDE_RATE
+        x_c_des.y@L235 = sinf(radians(state->attitude.yaw))   @ATTITUDE_RATE
+        x_c_des.z@L236 = 0   @ATTITUDE_RATE
+        y_axis_desired@L238 = vnormalize(vcross(self->z_axis_desired@L230, x_c_des{x=x_c_des.x@L234, y=x_c_des.y@L235, z=x_c_des.z@L236}))   @ATTITUDE_RATE
+        x_axis_desired@L240 = vcross(y_axis_desired@L238, self->z_axis_desired@L230)   @ATTITUDE_RATE
+        thrust@L245 = self->massThrust * vdot(target_thrust{x=target_thrust.x@L225, y=target_thrust.y@L226, z=target_thrust.z@L227}, z_axis@L148)   @ATTITUDE...
+        thrust@L242φ = thrust@L245   @ATTITUDE_RATE
+        self->z_axis_desired@L181φ = self->z_axis_desired@L230   @ATTITUDE_RATE
+        thrust@L181φ = thrust@L242φ   @ATTITUDE_RATE
+        x_axis_desired@L181φ = x_axis_desired@L240   @ATTITUDE_RATE
+        y_axis_desired@L181φ = y_axis_desired@L238   @ATTITUDE_RATE
+edges
+  A2.0 -> A2.1   [mode] when z=Disable && roll=Abs && pitch=Abs
+  A2.0 -> A2.2   [mode] when ((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))
+  A2.0 -> A2.3   [mode] when ((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))
+  A2.1 -> A2.0   [mode] when x=Abs && y=Abs && z=Abs
+  A2.1 -> A2.2   [mode] when ((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))
+  A2.1 -> A2.3   [mode] when ((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))
+  A2.2 -> A2.0   [mode] when x=Abs && y=Abs && z=Abs
+  A2.2 -> A2.1   [mode] when z=Disable && roll=Abs && pitch=Abs
+  A2.2 -> A2.3   [mode] when ((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Disable,Velocity} && z∈{Abs,Velocity}))
+  A2.3 -> A2.0   [mode] when x=Abs && y=Abs && z=Abs
+  A2.3 -> A2.1   [mode] when z=Disable && roll=Abs && pitch=Abs
+  A2.3 -> A2.2   [mode] when ((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disable,Velocity}))
+
+=== A3: continuous guard  (decisions L306)
+locations
+  A3.0  control -> thrust > 0
+        Inv: control -> thrust > 0
+        guard@L306 = control->thrust@L298 > 0   @ATTITUDE_RATE
+        control->roll@L307 = clamp(M.x@L293, -32000, 32000)   @ATTITUDE_RATE
+        control->pitch@L308 = clamp(M.y@L294, -32000, 32000)   @ATTITUDE_RATE
+        control->yaw@L309 = clamp(-M.z@L295, -32000, 32000)   @ATTITUDE_RATE
+        self->cmd_roll@L311 = control->roll@L307   @ATTITUDE_RATE
+        self->cmd_pitch@L312 = control->pitch@L308   @ATTITUDE_RATE
+        self->cmd_yaw@L313 = control->yaw@L309   @ATTITUDE_RATE
+        control->pitch@L306φ = control->pitch@L308   @ATTITUDE_RATE
+        control->roll@L306φ = control->roll@L307   @ATTITUDE_RATE
+        control->yaw@L306φ = control->yaw@L309   @ATTITUDE_RATE
+        self->cmd_pitch@L306φ = self->cmd_pitch@L312   @ATTITUDE_RATE
+        self->cmd_roll@L306φ = self->cmd_roll@L311   @ATTITUDE_RATE
+        self->cmd_yaw@L306φ = self->cmd_yaw@L313   @ATTITUDE_RATE
+        self->i_error_m_x' = self->i_error_m_x@L284
+        self->i_error_m_y' = self->i_error_m_y@L287
+        self->i_error_m_z' = self->i_error_m_z@L290
+        self->i_error_x' = self->i_error_x@L174
+        self->i_error_y' = self->i_error_y@L177
+        self->i_error_z' = self->i_error_z@L171
+  A3.1  !(control -> thrust > 0)
+        Inv: !(control -> thrust > 0)
+        reset every step: controllerMellingerReset(self)
+        guard@L306 = !(control->thrust@L298 > 0)   @ATTITUDE_RATE
+        control->roll@L317 = 0   @ATTITUDE_RATE
+        control->pitch@L318 = 0   @ATTITUDE_RATE
+        control->yaw@L319 = 0   @ATTITUDE_RATE
+        self->cmd_roll@L321 = control->roll@L317   @ATTITUDE_RATE
+        self->cmd_pitch@L322 = control->pitch@L318   @ATTITUDE_RATE
+        self->cmd_yaw@L323 = control->yaw@L319   @ATTITUDE_RATE
+        call@L325 = controllerMellingerReset(self)   @ATTITUDE_RATE
+        self->i_error_x@L95 = 0   @ATTITUDE_RATE
+        self->i_error_y@L96 = 0   @ATTITUDE_RATE
+        self->i_error_z@L97 = 0   @ATTITUDE_RATE
+        self->i_error_m_x@L98 = 0   @ATTITUDE_RATE
+        self->i_error_m_y@L99 = 0   @ATTITUDE_RATE
+        self->i_error_m_z@L100 = 0   @ATTITUDE_RATE
+        control->pitch@L306φ = control->pitch@L318   @ATTITUDE_RATE
+        control->roll@L306φ = control->roll@L317   @ATTITUDE_RATE
+        control->yaw@L306φ = control->yaw@L319   @ATTITUDE_RATE
+        self->cmd_pitch@L306φ = self->cmd_pitch@L322   @ATTITUDE_RATE
+        self->cmd_roll@L306φ = self->cmd_roll@L321   @ATTITUDE_RATE
+        self->cmd_yaw@L306φ = self->cmd_yaw@L323   @ATTITUDE_RATE
+        self->i_error_m_x' = self->i_error_m_x@L98
+        self->i_error_m_y' = self->i_error_m_y@L99
+        self->i_error_m_z' = self->i_error_m_z@L100
+        self->i_error_x' = self->i_error_x@L95
+        self->i_error_y' = self->i_error_y@L96
+        self->i_error_z' = self->i_error_z@L97
+edges
+  A3.0 -> A3.1   [guard] when !(control -> thrust > 0)   reset: controllerMellingerReset(self)
+  A3.1 -> A3.0   [guard] when control -> thrust > 0
+
+=== shared flow (every location): 57 equations
+  control->controlMode@L133 = controlModeLegacy
+  dt@L139 = (float)(1.0f / ATTITUDE_RATE)   @ATTITUDE_RATE
+  setpointPos@L142 = mkvec(setpoint->position.x, setpoint->position.y, setpoint->position.z)   @ATTITUDE_RATE
+  setpointVel@L143 = mkvec(setpoint->velocity.x, setpoint->velocity.y, setpoint->velocity.z)   @ATTITUDE_RATE
+  statePos@L144 = mkvec(state->position.x, state->position.y, state->position.z)   @ATTITUDE_RATE
+  stateVel@L145 = mkvec(state->velocity.x, state->velocity.y, state->velocity.z)   @ATTITUDE_RATE
+  q@L146 = mkquat(state->attitudeQuaternion.x, state->attitudeQuaternion.y, state->attitudeQuaternion.z, state->attitudeQuaternion.w)   @ATTITUDE_RATE
+  R@L147 = quat2rotmat(q@L146)   @ATTITUDE_RATE
+  z_axis@L148 = mcolumn(R@L147, 2)   @ATTITUDE_RATE
+  r_error@L164 = vsub(setpointPos@L142, statePos@L144)   @ATTITUDE_RATE
+  v_error@L167 = vsub(setpointVel@L143, stateVel@L145)   @ATTITUDE_RATE
+  self->i_error_z@L170 = self->i_error_z + (r_error@L164.z * dt@L139)   @ATTITUDE_RATE
+  self->i_error_z@L171 = clamp(self->i_error_z@L170, -self->i_range_z, self->i_range_z)   @ATTITUDE_RATE
+  self->i_error_x@L173 = self->i_error_x + (r_error@L164.x * dt@L139)   @ATTITUDE_RATE
+  self->i_error_x@L174 = clamp(self->i_error_x@L173, -self->i_range_xy, self->i_range_xy)   @ATTITUDE_RATE
+  self->i_error_y@L176 = self->i_error_y + (r_error@L164.y * dt@L139)   @ATTITUDE_RATE
+  self->i_error_y@L177 = clamp(self->i_error_y@L176, -self->i_range_xy, self->i_range_xy)   @ATTITUDE_RATE
+  x@L251 = q@L146.x   @ATTITUDE_RATE
+  y@L252 = q@L146.y   @ATTITUDE_RATE
+  z@L253 = q@L146.z   @ATTITUDE_RATE
+  w@L254 = q@L146.w   @ATTITUDE_RATE
+  eR.x@L255 = (-1 + 2 * fsqr(x@L251) + 2 * fsqr(y@L252)) * y_axis_desired@L181φ.z + self->z_axis_desired@L181φ.y - 2 * (x@L251 * y_axis_desired@L181φ.x * z@L...
+  eR.y@L256 = x_axis_desired@L181φ.z - self->z_axis_desired@L181φ.x - 2 * (fsqr(x@L251) * x_axis_desired@L181φ.z + y@L252 * (x_axis_desired@L181φ.z * y@L252 ...
+  eR.z@L257 = y_axis_desired@L181φ.x - 2 * (y@L252 * (x@L251 * x_axis_desired@L181φ.x + y@L252 * y_axis_desired@L181φ.x - x@L251 * y_axis_desired@L181φ.y) + ...
+  eR.y@L260 = -eR.y@L256   @ATTITUDE_RATE
+  err_d_roll@L263 = 0   @ATTITUDE_RATE
+  err_d_pitch@L264 = 0   @ATTITUDE_RATE
+  stateAttitudeRateRoll@L266 = radians(sensors->gyro.x)   @ATTITUDE_RATE
+  stateAttitudeRatePitch@L267 = -radians(sensors->gyro.y)   @ATTITUDE_RATE
+  stateAttitudeRateYaw@L268 = radians(sensors->gyro.z)   @ATTITUDE_RATE
+  ew.x@L270 = radians(setpoint->attitudeRate.roll) - stateAttitudeRateRoll@L266   @ATTITUDE_RATE
+  ew.y@L271 = -radians(setpoint->attitudeRate.pitch) - stateAttitudeRatePitch@L267   @ATTITUDE_RATE
+  ew.z@L272 = radians(setpoint->attitudeRate.yaw) - stateAttitudeRateYaw@L268   @ATTITUDE_RATE
+  err_d_roll@L274 = ((radians(setpoint->attitudeRate.roll) - self->prev_setpoint_omega_roll) - (stateAttitudeRateRoll@L266 - self->prev_omega_roll)) / dt@L13...
+  err_d_pitch@L275 = (-(radians(setpoint->attitudeRate.pitch) - self->prev_setpoint_omega_pitch) - (stateAttitudeRatePitch@L267 - self->prev_omega_pitch)) / ...
+  err_d_roll@L273? = ite(self->prev_omega_roll == self->prev_omega_roll, err_d_roll@L274, err_d_roll@L263)   @ATTITUDE_RATE
+  err_d_pitch@L273? = ite(self->prev_omega_roll == self->prev_omega_roll, err_d_pitch@L275, err_d_pitch@L264)   @ATTITUDE_RATE
+  self->prev_omega_roll@L277 = stateAttitudeRateRoll@L266   @ATTITUDE_RATE
+  self->prev_omega_pitch@L278 = stateAttitudeRatePitch@L267   @ATTITUDE_RATE
+  self->prev_setpoint_omega_roll@L279 = radians(setpoint->attitudeRate.roll)   @ATTITUDE_RATE
+  self->prev_setpoint_omega_pitch@L280 = radians(setpoint->attitudeRate.pitch)   @ATTITUDE_RATE
+  self->i_error_m_x@L283 = self->i_error_m_x + ((-eR.x@L255) * dt@L139)   @ATTITUDE_RATE
+  self->i_error_m_x@L284 = clamp(self->i_error_m_x@L283, -self->i_range_m_xy, self->i_range_m_xy)   @ATTITUDE_RATE
+  self->i_error_m_y@L286 = self->i_error_m_y + ((-eR.y@L260) * dt@L139)   @ATTITUDE_RATE
+  self->i_error_m_y@L287 = clamp(self->i_error_m_y@L286, -self->i_range_m_xy, self->i_range_m_xy)   @ATTITUDE_RATE
+  self->i_error_m_z@L289 = self->i_error_m_z + ((-eR.z@L257) * dt@L139)   @ATTITUDE_RATE
+  self->i_error_m_z@L290 = clamp(self->i_error_m_z@L289, -self->i_range_m_z, self->i_range_m_z)   @ATTITUDE_RATE
+  M.x@L293 = -self->kR_xy * eR.x@L255 + self->kw_xy * ew.x@L270 + self->ki_m_xy * self->i_error_m_x@L284 + self->kd_omega_rp * err_d_roll@L273?   @ATTITUDE_RATE
+  M.y@L294 = -self->kR_xy * eR.y@L260 + self->kw_xy * ew.y@L271 + self->ki_m_xy * self->i_error_m_y@L287 + self->kd_omega_rp * err_d_pitch@L273?   @ATTITUDE_...
+  M.z@L295 = -self->kR_z * eR.z@L257 + self->kw_z * ew.z@L272 + self->ki_m_z * self->i_error_m_z@L290   @ATTITUDE_RATE
+  control->thrust@L298 = thrust@L181φ   @ATTITUDE_RATE
+  self->cmd_thrust@L300 = control->thrust@L298   @ATTITUDE_RATE
+  self->r_roll@L301 = radians(sensors->gyro.x)   @ATTITUDE_RATE
+  self->r_pitch@L302 = -radians(sensors->gyro.y)   @ATTITUDE_RATE
+  self->r_yaw@L303 = radians(sensors->gyro.z)   @ATTITUDE_RATE
+  self->accelz@L304 = sensors->acc.z   @ATTITUDE_RATE
+  desired_yaw@L131 = 0
+updates
+  control->controlMode' = control->controlMode@L133
+  control->pitch' = control->pitch@L306φ
+  control->roll' = control->roll@L306φ
+  control->thrust' = control->thrust@L298
+  control->yaw' = control->yaw@L306φ
+  self->accelz' = self->accelz@L304
+  self->cmd_pitch' = self->cmd_pitch@L306φ
+  self->cmd_roll' = self->cmd_roll@L306φ
+  self->cmd_thrust' = self->cmd_thrust@L300
+  self->cmd_yaw' = self->cmd_yaw@L306φ
+  self->prev_omega_pitch' = self->prev_omega_pitch@L278
+  self->prev_omega_roll' = self->prev_omega_roll@L277
+  self->prev_setpoint_omega_pitch' = self->prev_setpoint_omega_pitch@L280
+  self->prev_setpoint_omega_roll' = self->prev_setpoint_omega_roll@L279
+  self->r_pitch' = self->r_pitch@L302
+  self->r_roll' = self->r_roll@L301
+  self->r_yaw' = self->r_yaw@L303
+  self->z_axis_desired' = self->z_axis_desired@L181φ

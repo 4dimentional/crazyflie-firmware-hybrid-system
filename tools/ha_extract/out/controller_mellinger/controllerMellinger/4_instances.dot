@@ -44,15 +44,13 @@ digraph "instances controllerMellinger" {
   i14 -> i20 [label="else"];
   i8 -> i14 [label="elif"];
   i1 -> i8 [label="else"];
-  i22 [label="PContGuard  <else>  L273", fillcolor="#ffe5b4"];
-  i23 [label="PContPred  <cond>\nop: ==\nlhs: self -> prev_omega_roll\nrhs: self -> prev_omega_roll", fillcolor="white"];
-  i22 -> i23 [label="cond"];
+  i22 [label="PNanCheck  <else>  L273\nop: ==\nv: self -> prev_omega_roll", fillcolor="#eeeeee"];
   i1 -> i22 [label="else"];
-  i24 [label="PContGuard  <else>  L306", fillcolor="#ffe5b4"];
-  i25 [label="PContPred  <cond>\nop: >\nlhs: control -> thrust\nrhs: 0", fillcolor="white"];
-  i24 -> i25 [label="cond"];
-  i26 [label="PResetCall  <else>  L325\nfn: controllerMellingerReset", fillcolor="#f8d7da"];
-  i24 -> i26 [label="else"];
-  i1 -> i24 [label="else"];
+  i23 [label="PContGuard  <else>  L306", fillcolor="#ffe5b4"];
+  i24 [label="PContPred  <cond>\nop: >\nlhs: control -> thrust\nrhs: 0", fillcolor="white"];
+  i23 -> i24 [label="cond"];
+  i25 [label="PResetCall  <else>  L325\nfn: controllerMellingerReset", fillcolor="#f8d7da"];
+  i23 -> i25 [label="else"];
+  i1 -> i23 [label="else"];
   i0 -> i1 [label="top"];
 }

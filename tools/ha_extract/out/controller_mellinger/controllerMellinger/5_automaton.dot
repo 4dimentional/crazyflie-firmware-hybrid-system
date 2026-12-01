@@ -1,0 +1,51 @@
+digraph "HA controllerMellinger\l" {
+  rankdir=LR; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="monospace", fontsize=9];
+  edge [fontname="monospace", fontsize=8];
+  subgraph cluster_A1 {
+    label="A1: mode fields yaw, quat  (decisions L152)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A1_0 [label="A1.0  yaw==Velocity\lInv: yaw=Velocity\l────────────────────\ldesired_yaw@L153 = radians(state->attitude.yaw + setpoint->attitudeRa…\l", fillcolor="#cfe2ff"];
+    A1_1 [label="A1.1  yaw==Abs\lInv: yaw=Abs\l────────────────────\ldesired_yaw@L155 = radians(setpoint->attitude.yaw)   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A1_2 [label="A1.2  quat==Abs\lInv: yaw=Disable && quat=Abs\l────────────────────\lsetpointQuat@L157 = mkquat(setpoint->attitudeQuaternion.x, setpoint->…\lrpy@L158 = quat2rpy(setpointQuat@L157)   @ATTITUDE_RATE\ldesired_yaw@L159 = rpy@L158.z   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A1_3 [label="A1.3  else\lInv: yaw=Disable && quat∈{Disable,Velocity}\l", fillcolor="#cfe2ff"];
+  }
+  A1_0 -> A1_1 [label="yaw=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_0 -> A1_2 [label="yaw=Disable && quat=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_0 -> A1_3 [label="yaw=Disable && quat∈{Disable,Velocity}\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_0 [label="yaw=Velocity\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_2 [label="yaw=Disable && quat=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_3 [label="yaw=Disable && quat∈{Disable,Velocity}\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_0 [label="yaw=Velocity\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_1 [label="yaw=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_3 [label="yaw=Disable && quat∈{Disable,Velocity}\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_0 [label="yaw=Velocity\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_1 [label="yaw=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_2 [label="yaw=Disable && quat=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A2 {
+    label="A2: mode fields x, y, z, roll, pitch  (decisions L181)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A2_0 [label="A2.0  (x==Abs && y==Abs) && z==Abs\lInv: x=Abs && y=Abs && z=Abs\l────────────────────\ltarget_thrust.x@L185 = self->mass * setpoint->acceleration.x + self->…\ltarget_thrust.y@L186 = self->mass * setpoint->acceleration.y + self->…\ltarget_thrust.z@L187 = self->mass * (setpoint->acceleration.z + GRAVI…\lthrust@L190 = self->massThrust * vdot(target_thrust{x=target_thrust.x…\lself->z_axis_desired@L193 = vnormalize(target_thrust{x=target_thrust.…\lx_c_des.x@L197 = cosf(desired_yaw@L152φ)   @ATTITUDE_RATE\l… 4 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A2_1 [label="A2.1  (pitch==Abs && roll==Abs) && z==Disable\lInv: z=Disable && roll=Abs && pitch=Abs\l────────────────────\lcmd_roll@L208 = radians(setpoint->attitude.roll)   @ATTITUDE_RATE\lcmd_pitch@L209 = -radians(setpoint->attitude.pitch)   @ATTITUDE_RATE\lcmd_yaw@L210 = desired_yaw@L152φ   @ATTITUDE_RATE\lcmd_rpy@L212 = mkvec(cmd_roll@L208, cmd_pitch@L209, cmd_yaw@L210)   @…\lq_cmd@L213 = rpy2quat(cmd_rpy@L212)   @ATTITUDE_RATE\lR_cmd@L214 = quat2rotmat(q_cmd@L213)   @ATTITUDE_RATE\l… 4 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A2_2 [label="A2.2  else ▸ z==Disable\lInv: ((z=Disable && pitch∈{Disable,Velocity}) || (z=Disable && roll∈{Disab…\l────────────────────\ltarget_thrust.x@L225 = 0   @ATTITUDE_RATE\ltarget_thrust.y@L226 = 0   @ATTITUDE_RATE\ltarget_thrust.z@L227 = self->mass * GRAVITY_MAGNITUDE + self->kp_z * …\lself->z_axis_desired@L230 = vnormalize(target_thrust{x=target_thrust.…\lx_c_des.x@L234 = cosf(radians(state->attitude.yaw))   @ATTITUDE_RATE\lx_c_des.y@L235 = sinf(radians(state->attitude.yaw))   @ATTITUDE_RATE\l… 4 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A2_3 [label="A2.3  else ▸ else\lInv: ((z=Velocity) || (y∈{Disable,Velocity} && z∈{Abs,Velocity}) || (x∈{Di…\l────────────────────\ltarget_thrust.x@L225 = 0   @ATTITUDE_RATE\ltarget_thrust.y@L226 = 0   @ATTITUDE_RATE\ltarget_thrust.z@L227 = self->mass * GRAVITY_MAGNITUDE + self->kp_z * …\lself->z_axis_desired@L230 = vnormalize(target_thrust{x=target_thrust.…\lx_c_des.x@L234 = cosf(radians(state->attitude.yaw))   @ATTITUDE_RATE\lx_c_des.y@L235 = sinf(radians(state->attitude.yaw))   @ATTITUDE_RATE\l… 4 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+  }
+  A2_0 -> A2_1 [label="z=Disable && roll=Abs && pitch=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_0 -> A2_2 [label="((z=Disable && pitch∈{Disable,Velocity}…\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_0 -> A2_3 [label="((z=Velocity) || (y∈{Disable,Velocity} …\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_1 -> A2_0 [label="x=Abs && y=Abs && z=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_1 -> A2_2 [label="((z=Disable && pitch∈{Disable,Velocity}…\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_1 -> A2_3 [label="((z=Velocity) || (y∈{Disable,Velocity} …\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_2 -> A2_0 [label="x=Abs && y=Abs && z=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_2 -> A2_1 [label="z=Disable && roll=Abs && pitch=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_2 -> A2_3 [label="((z=Velocity) || (y∈{Disable,Velocity} …\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_3 -> A2_0 [label="x=Abs && y=Abs && z=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_3 -> A2_1 [label="z=Disable && roll=Abs && pitch=Abs\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_3 -> A2_2 [label="((z=Disable && pitch∈{Disable,Velocity}…\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A3 {
+    label="A3: continuous guard  (decisions L306)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A3_0 [label="A3.0  control -> thrust > 0\lInv: control -> thrust > 0\l────────────────────\lcontrol->roll@L307 = clamp(M.x@L293, -32000, 32000)   @ATTITUDE_RATE\lcontrol->pitch@L308 = clamp(M.y@L294, -32000, 32000)   @ATTITUDE_RATE\lcontrol->yaw@L309 = clamp(-M.z@L295, -32000, 32000)   @ATTITUDE_RATE\lself->cmd_roll@L311 = control->roll@L307   @ATTITUDE_RATE\lself->cmd_pitch@L312 = control->pitch@L308   @ATTITUDE_RATE\lself->cmd_yaw@L313 = control->yaw@L309   @ATTITUDE_RATE\l… 6 more (see 5_automaton.txt)\l", fillcolor="#ffe5b4"];
+    A3_1 [label="A3.1  !(control -> thrust > 0)\lInv: !(control -> thrust > 0)\lreset: controllerMellingerReset(self)\l────────────────────\lcontrol->roll@L317 = 0   @ATTITUDE_RATE\lcontrol->pitch@L318 = 0   @ATTITUDE_RATE\lcontrol->yaw@L319 = 0   @ATTITUDE_RATE\lself->cmd_roll@L321 = control->roll@L317   @ATTITUDE_RATE\lself->cmd_pitch@L322 = control->pitch@L318   @ATTITUDE_RATE\lself->cmd_yaw@L323 = control->yaw@L319   @ATTITUDE_RATE\l… 13 more (see 5_automaton.txt)\l", fillcolor="#f8d7da"];
+  }
+  A3_0 -> A3_1 [label="!(control -> thrust > 0)\l/ controllerMellingerReset(self)\l", color="#d08a00", fontcolor="#d08a00"];
+  A3_1 -> A3_0 [label="control -> thrust > 0\l", color="#d08a00", fontcolor="#d08a00"];
+  shared [shape=note, style=filled, fillcolor="#fff8dc", label="Shared flow (all locations): 57 equations, 18 updates\lX (10): self->i_error_m_x, self->i_error_m_y, self->i_error_m_z, self->i_error_x, self->i_error_y…\lU (35): sensors->acc.z, sensors->gyro.x, sensors->gyro.y, sensors->gyro.z, setpoint->acceleration…\lH = A1 ∥ A2 ∥ A3  (synchronous composition)\l"];
+}

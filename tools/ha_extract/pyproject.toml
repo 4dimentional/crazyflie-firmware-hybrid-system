@@ -7,7 +7,7 @@ name = "ha_extract"
 version = "0.1.0"
 description = "Pattern-based hybrid-automaton extraction from Crazyflie firmware"
 requires-python = ">=3.10"
-dependencies = ["libclang>=18.1", "networkx>=3.0"]
+dependencies = ["libclang>=18.1", "networkx>=3.0", "sympy>=1.12"]
 
 [project.optional-dependencies]
 test = ["pytest>=7.0"]

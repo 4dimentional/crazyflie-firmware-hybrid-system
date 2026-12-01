@@ -1,0 +1,87 @@
+digraph "HA controllerPid\l" {
+  rankdir=LR; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="monospace", fontsize=9];
+  edge [fontname="monospace", fontsize=8];
+  subgraph cluster_A1 {
+    label="A1: mode fields yaw, quat  (decisions L87)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A1_0 [label="A1.0  yaw==Velocity\lInv: yaw=Velocity && quat∈{Disable,Abs}\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l────────────────────\lattitudeDesired.yaw@L88 = capAngle(attitudeDesired.yaw + setpoint->at…\lyawMaxDelta@L90 = attitudeControllerGetYawMaxDelta()   @ATTITUDE_RATE\ldelta@L93 = capAngle(attitudeDesired.yaw@L88 - state->attitude.yaw)  …\lattitudeDesired.yaw@L97 = state->attitude.yaw + yawMaxDelta@L90   @AT…\lattitudeDesired.yaw@L101 = state->attitude.yaw - yawMaxDelta@L90   @A…\lattitudeDesired.yaw@L99? = ite(delta@L93 < -yawMaxDelta@L90, attitude…\l… 2 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A1_1 [label="A1.1  yaw==Abs\lInv: yaw=Abs && quat∈{Disable,Abs}\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q48)\l────────────────────\lattitudeDesired.yaw@L105 = setpoint->attitude.yaw   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A1_2 [label="A1.2  quat==Abs\lInv: yaw=Disable && quat=Abs\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q89)\l────────────────────\lsetpoint_quat@L107 = mkquat(setpoint->attitudeQuaternion.x, setpoint-…\lrpy@L108 = quat2rpy(setpoint_quat@L107)   @ATTITUDE_RATE\lattitudeDesired.yaw@L109 = degrees(rpy@L108.z)   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A1_3 [label="A1.3  else\lInv: yaw=Disable && quat=Disable\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q111)\l", fillcolor="#cfe2ff"];
+  }
+  A1_0 -> A1_1 [label="yaw=Abs && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_0 -> A1_2 [label="yaw=Disable && quat=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_0 -> A1_3 [label="yaw=Disable && quat=Disable\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_0 [label="yaw=Velocity && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_2 [label="yaw=Disable && quat=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_1 -> A1_3 [label="yaw=Disable && quat=Disable\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_0 [label="yaw=Velocity && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_1 [label="yaw=Abs && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_2 -> A1_3 [label="yaw=Disable && quat=Disable\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_0 [label="yaw=Velocity && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_1 [label="yaw=Abs && quat∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A1_3 -> A1_2 [label="yaw=Disable && quat=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A2 {
+    label="A2: mode fields z  (decisions L121, position_controller_pid:L229)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A2_0 [label="A2.0  z==Disable ▸ else\lInv: z=Disable\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l────────────────────\lactuatorThrust@L122 = setpoint->thrust   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A2_1 [label="A2.1  else ▸ else\lInv: z=Velocity\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q22)\l", fillcolor="#cfe2ff"];
+    A2_2 [label="A2.2  else ▸ z==Abs\lInv: z=Abs\l────────────────────\lthis.pidZ.setpoint@position_controller_pid:L184 = setpoint->position.…\lthis.pidZ.pid.desired@pid:L161 = this.pidZ.setpoint@position_controll…\lthis.pidZ.pid.error@pid:L62 = this.pidZ.pid.desired@pid:L161 - state-…\lthis.pidZ.pid.outP@pid:L72 = this.pidZ.pid.kp * this.pidZ.pid.error@p…\lthis.pidZ.pid.dFilter.delay_element_2@filter:L98 = this.pidZ.pid.dFil…\lthis.pidZ.pid.dFilter.delay_element_1@filter:L99 = (ite(!isfinite((((…\l… 19 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+  }
+  A2_0 -> A2_1 [label="z=Velocity\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_0 -> A2_2 [label="z=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_1 -> A2_0 [label="z=Disable\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_1 -> A2_2 [label="z=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_2 -> A2_0 [label="z=Disable\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A2_2 -> A2_1 [label="z=Velocity\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A3 {
+    label="A3: mode fields x, y, velocity_body  (decisions L124, position_controller_pid:L219, position_controller_pid:L224)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A3_0 [label="A3.0  x==Disable || y==Disable ▸ !velocity_body ▸ !velocity_body\lInv: x=Disable && y=Disable && velocity_body=false\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l────────────────────\lattitudeDesired.roll@L125 = setpoint->attitude.roll   @ATTITUDE_RATE\lattitudeDesired.pitch@L126 = setpoint->attitude.pitch   @ATTITUDE_RATE\lthis.pidX.pid.desired' = this.pidX.pid.desired\lthis.pidX.pid.outD' = this.pidX.pid.outD\lthis.pidX.pid.outFF' = this.pidX.pid.outFF\lthis.pidX.pid.outI' = this.pidX.pid.outI\l… 14 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A3_1 [label="A3.1  x==Disable || y==Disable ▸ else ▸ else\lInv: x=Disable && y=Disable && velocity_body=true\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q3)\l────────────────────\lattitudeDesired.roll@L125 = setpoint->attitude.roll   @ATTITUDE_RATE\lattitudeDesired.pitch@L126 = setpoint->attitude.pitch   @ATTITUDE_RATE\lthis.pidX.pid.desired' = this.pidX.pid.desired\lthis.pidX.pid.outD' = this.pidX.pid.outD\lthis.pidX.pid.outFF' = this.pidX.pid.outFF\lthis.pidX.pid.outI' = this.pidX.pid.outI\l… 14 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A3_2 [label="A3.2  else ▸ !velocity_body ▸ !velocity_body\lInv: x=Velocity && y=Velocity && velocity_body=false\l────────────────────\lthis.pidX.pid.desired' = this.pidX.pid.desired\lthis.pidX.pid.outD' = this.pidX.pid.outD\lthis.pidX.pid.outFF' = this.pidX.pid.outFF\lthis.pidX.pid.outI' = this.pidX.pid.outI\lthis.pidX.pid.outP' = this.pidX.pid.outP\lthis.pidX.setpoint' = this.pidX.setpoint\l… 12 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A3_3 [label="A3.3  else ▸ else ▸ else\lInv: x=Velocity && y=Velocity && velocity_body=true\l────────────────────\lthis.pidX.pid.desired' = this.pidX.pid.desired\lthis.pidX.pid.outD' = this.pidX.pid.outD\lthis.pidX.pid.outFF' = this.pidX.pid.outFF\lthis.pidX.pid.outI' = this.pidX.pid.outI\lthis.pidX.pid.outP' = this.pidX.pid.outP\lthis.pidX.setpoint' = this.pidX.setpoint\l… 12 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+    A3_4 [label="A3.4  else ▸ x==Abs ▸ y==Abs\lInv: x=Abs && y=Abs\l────────────────────\lthis.pidX.setpoint@position_controller_pid:L184 = ((setpoint->positio…\lthis.pidX.pid.desired@pid:L161 = this.pidX.setpoint@position_controll…\lthis.pidX.pid.error@pid:L62 = this.pidX.pid.desired@pid:L161 - state_…\lthis.pidX.pid.outP@pid:L72 = this.pidX.pid.kp * this.pidX.pid.error@p…\lthis.pidX.pid.dFilter.delay_element_2@filter:L98 = this.pidX.pid.dFil…\lthis.pidX.pid.dFilter.delay_element_1@filter:L99 = (ite(!isfinite((((…\l… 50 more (see 5_automaton.txt)\l", fillcolor="#cfe2ff"];
+  }
+  A3_0 -> A3_1 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_0 -> A3_2 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_0 -> A3_3 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_0 -> A3_4 [label="x=Abs && y=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_1 -> A3_0 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_1 -> A3_2 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_1 -> A3_3 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_1 -> A3_4 [label="x=Abs && y=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_2 -> A3_0 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_2 -> A3_1 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_2 -> A3_3 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_2 -> A3_4 [label="x=Abs && y=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_3 -> A3_0 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_3 -> A3_1 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_3 -> A3_2 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_3 -> A3_4 [label="x=Abs && y=Abs\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_4 -> A3_0 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_4 -> A3_1 [label="x=Disable && y=Disable && velocity_body…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_4 -> A3_2 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A3_4 -> A3_3 [label="x=Velocity && y=Velocity && velocity_bo…\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A4 {
+    label="A4: mode fields roll  (decisions L134)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A4_0 [label="A4.0  roll==Velocity\lInv: roll=Velocity\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l────────────────────\lrateDesired.roll@L135 = setpoint->attitudeRate.roll   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A4_1 [label="A4.1  else\lInv: roll∈{Disable,Abs}\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q10)\l", fillcolor="#cfe2ff"];
+  }
+  A4_0 -> A4_1 [label="roll∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A4_1 -> A4_0 [label="roll=Velocity\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A5 {
+    label="A5: mode fields pitch  (decisions L137)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A5_0 [label="A5.0  pitch==Velocity\lInv: pitch=Velocity\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l────────────────────\lrateDesired.pitch@L138 = setpoint->attitudeRate.pitch   @ATTITUDE_RATE\l", fillcolor="#cfe2ff"];
+    A5_1 [label="A5.1  else\lInv: pitch∈{Disable,Abs}\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q6)\l", fillcolor="#cfe2ff"];
+  }
+  A5_0 -> A5_1 [label="pitch∈{Disable,Abs}\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  A5_1 -> A5_0 [label="pitch=Velocity\l/ controllerPidReinitialize\l", color="#3b6fb6", fontcolor="#3b6fb6"];
+  subgraph cluster_A6 {
+    label="A6: continuous guard  (decisions L163)\l"; style=rounded; color="#6c8ebf"; fontname=monospace; fontsize=10;
+    A6_0 [label="A6.0  control -> thrust == 0\lInv: control -> thrust == 0\lreset: controllerPidReinitialize(state)\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q0)\l────────────────────\lcontrol->thrust@L165 = 0\lcontrol->roll@L166 = 0\lcontrol->pitch@L167 = 0\lcontrol->yaw@L168 = 0\lcmd_thrust@L170 = control->thrust@L165\lcmd_roll@L171 = control->roll@L166\l… 144 more (see 5_automaton.txt)\l", fillcolor="#f8d7da"];
+    A6_1 [label="A6.1  !(control -> thrust == 0)\lInv: !(control -> thrust == 0)\lẋ=0, τ̇=1; tick: x:=A·x+B·u (q2)\l", fillcolor="#ffe5b4"];
+  }
+  A6_0 -> A6_1 [label="!(control -> thrust == 0)\l", color="#d08a00", fontcolor="#d08a00"];
+  A6_1 -> A6_0 [label="control -> thrust == 0\l/ controllerPidReinitialize(state)\l", color="#d08a00", fontcolor="#d08a00"];
+  shared [shape=note, style=filled, fillcolor="#fff8dc", label="Shared flow (all locations): 393 equations, 189 updates\lX (89): actuatorThrust, attitudeDesired.pitch, attitudeDesired.roll, attitudeDesired.yaw, control…\lU (30): sensors->acc.z, sensors->gyro.x, sensors->gyro.y, sensors->gyro.z, setpoint->attitude.pit…\lH = A1 ∥ A2 ∥ A3 ∥ A4 ∥ A5 ∥ A6  (synchronous composition)\l"];
+  saturations [shape=note, style=filled, fillcolor="#fde2e4", label="Saturation automata (31): side chosen at every tick\lS1 if if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)]   [true | false]\lS2 if if[(actuatorThrust@position_controller_pid:L260 < this.thru…   [true | false]\lS3 if if[(pidYaw.error@pid:L62 < -180)]   [true | false]\lS4 if if[this.pidVZ.pid.enableDFilter]   [true | false]\lS5 if if[this.pidZ.pid.enableDFilter]   [true | false]\lS6 sat sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.o…   [low | linear | high]\lS7 sat sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.o…   [low | linear | high]\lS8 sat sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.o…   [low | linear | high]\lS9 sat sat[((((0 + this.pidX.pid.outP@pid:L72) + this.pidX.pid.out…   [low | linear | high]\lS10 sat sat[((((0 + this.pidY.pid.outP@pid:L72) + this.pidY.pid.out…   [low | linear | high]\lS11 sat sat[((((0 + this.pidZ.pid.outP@pid:L72) + this.pidZ.pid.out…   [low | linear | high]\lS12 sat sat[actuatorThrust@position_controller_pid:L262?]   [low | linear | high]\lS13 sat sat[attitudeDesired.pitch@position_controller_pid:L251]   [low | linear | high]\lS14 sat sat[attitudeDesired.roll@position_controller_pid:L252]   [low | linear | high]\lS15 sat sat[int16(ite((pidPitchRate.outputLimit != 0), constrain(((…   [low | linear | high]\lS16 sat sat[int16(ite((pidRollRate.outputLimit != 0), constrain((((…   [low | linear | high]\lS17 sat sat[int16(ite((pidYawRate.outputLimit != 0), constrain(((((…   [low | linear | high]\lS18 sat sat[pidPitch.integ@pid:L108]   [low | linear | high]\lS19 sat sat[pidPitchRate.integ@pid:L108]   [low | linear | high]\lS20 sat sat[pidRoll.integ@pid:L108]   [low | linear | high]\lS21 sat sat[pidRollRate.integ@pid:L108]   [low | linear | high]\lS22 sat sat[pidYaw.integ@pid:L108]   [low | linear | high]\lS23 sat sat[pidYawRate.integ@pid:L108]   [low | linear | high]\lS24 sat sat[this.pidVX.pid.integ@pid:L108]   [low | linear | high]\lS25 sat sat[this.pidVY.pid.integ@pid:L108]   [low | linear | high]\lS26 sat sat[this.pidVZ.pid.integ@pid:L108]   [low | linear | high]\lS27 sat sat[this.pidX.pid.integ@pid:L108]   [low | linear | high]\lS28 sat sat[this.pidY.pid.integ@pid:L108]   [low | linear | high]\lS29 sat sat[this.pidZ.pid.integ@pid:L108]   [low | linear | high]\lS30 wrap wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * A…   [minus | linear | plus]\lS31 wrap wrap[attitudeDesired.yaw@L87φ]   [minus | linear | plus]\l"];
+}

@@ -201,12 +201,12 @@ class Or(Pat):
 
 class Member(Pat):
     """`base->field` or `base.field`; field is a literal name or a Field metavariable."""
-    def __init__(self, base: Pat, fld: "str | Field"):
-        self.base, self.fld = base, fld
+    def __init__(self, base: Pat, fld: "str | Field", where: Where = None):
+        self.base, self.fld, self.where = base, fld, where
 
     def match(self, target, st, cx):
         c = strip(target)
-        if c.kind != K.MEMBER_REF_EXPR:
+        if c.kind != K.MEMBER_REF_EXPR or (self.where is not None and not self.where(c)):
             return
         kids = children(c)
         if not kids:

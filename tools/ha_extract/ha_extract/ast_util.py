@@ -138,3 +138,21 @@ def source_text(c: ci.Cursor, macros: MacroIndex | None = None, max_len: int | N
     if max_len is not None and len(text) > max_len:
         text = text[: max_len - 3] + "..."
     return text
+
+
+# --- member access --------------------------------------------------------
+def is_anonymous_member(c: ci.Cursor) -> bool:
+    """`.` access to an anonymous union / struct member (implicit in the source)."""
+    return c.kind == ci.CursorKind.MEMBER_REF_EXPR and (not c.spelling or "(anonymous" in c.spelling)
+
+
+def arrow_access(base: ci.Cursor) -> bool:
+    """Is a member of `base` accessed with -> ? Looks through anonymous members."""
+    base = strip(base)
+    if is_anonymous_member(base):
+        return arrow_access(children(base)[0])
+    return base.type.get_canonical().kind == ci.TypeKind.POINTER
+
+
+def is_bool(c: ci.Cursor) -> bool:
+    return strip(c).type.get_canonical().kind == ci.TypeKind.BOOL

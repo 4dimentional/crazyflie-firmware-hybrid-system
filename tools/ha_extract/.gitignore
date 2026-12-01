@@ -3,3 +3,4 @@ __pycache__/
 _parse_stub/
 *.egg-info/
 
+out/_harness/

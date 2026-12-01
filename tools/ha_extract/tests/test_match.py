@@ -110,6 +110,9 @@ def test_mellinger_mode_tree(firmware):
     assert mode_atoms(child(fallback_z, "PModePred", "cond")) == [("z", "==", "modeDisable")]
 
     guards = {g.line: g for g in timing.children if g.pattern == "PContGuard"}
+    assert list(guards) == [306]
+    nan = child(timing, "PNanCheck")                     # x == x: same metavariable on both sides
+    assert (nan.line, b(nan, "v")) == (273, "self -> prev_omega_roll")
     airborne = guards[306]                               # if (control->thrust > 0)
     pred = child(airborne, "PContPred", "cond")
     assert (b(pred, "lhs"), b(pred, "op"), b(pred, "rhs")) == ("control -> thrust", ">", "0")

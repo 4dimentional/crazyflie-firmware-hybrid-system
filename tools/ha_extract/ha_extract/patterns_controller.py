@@ -8,7 +8,10 @@ select a control law by the setpoint's mode fields:
 
   PModeBranch:   if (PModePred) { BODY } else { PModeBranch | BODY }   (else-if chains)
   PModePred:     ⟦sp⟧->mode.⟦field⟧ ==/!= ⟦modeConst⟧                 sp global; field, modeConst local
+               | ⟦sp⟧->⟦flag⟧                                        a bool field (velocity_body)
                | PModePred && PModePred | PModePred || PModePred | !PModePred
+  PNanCheck:     if (⟦v⟧ == ⟦v⟧) { BODY } else { BODY }                NaN test: the same local metavariable
+                                                                     on both sides forces equal operands
   PContGuard:    if (PContPred) { BODY } else { BODY }                 guard over continuous values
   PContPred:     ⟦lhs⟧ <op> ⟦rhs⟧  (both numeric, non-enum)  | && | ||
   PTiming:       if (RATE_DO_EXECUTE(⟦rate⟧, ⟦tick⟧)) { BODY }       sub-rate execution, also the
@@ -22,7 +25,7 @@ against these in turn and the first that fits becomes a child instance.
 """
 from __future__ import annotations
 
-from ha_extract.ast_util import is_numeric
+from ha_extract.ast_util import is_bool, is_numeric
 from ha_extract.pattern import (
     Any_, BinOp, Call, Const, Expr, Field, If, Loop, Macro, Member, Only, Or, PatternDef,
     PatternSet, Ref, Region, Stmt, UnOp, Var,
@@ -34,6 +37,7 @@ CMP_OPS = ("<", ">", "<=", ">=", "==", "!=")
 BODY = [
     Ref("PTiming"),
     Ref("PModeBranch"),
+    Ref("PNanCheck"),
     Ref("PContGuard"),
     Ref("PReset"),
     Ref("PLoop"),
@@ -68,9 +72,15 @@ CONTROLLER_PATTERNS = PatternSet(
               Member(Member(Var("sp", "global"), "mode"), Field("field")),
               Const("modeConst"),
               commutative=True, op_var="op"),
+        Member(Var("sp", "global"), Field("flag"), where=is_bool),     # sp->velocity_body
         BinOp("&&", Ref("PModePred"), Ref("PModePred"), op_var="op"),
         BinOp("||", Ref("PModePred"), Ref("PModePred"), op_var="op"),
         UnOp("!", Ref("PModePred")),
+    )),
+
+    PatternDef("PNanCheck", If(
+        BinOp(("==", "!="), Expr("v", where=is_numeric), Expr("v"), op_var="op"),
+        then=body("then"), else_=body("else"),
     )),
 
     PatternDef("PContGuard", If(

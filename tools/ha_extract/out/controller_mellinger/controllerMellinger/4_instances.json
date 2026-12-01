@@ -808,10 +808,13 @@
             ]
           },
           {
-            "pattern": "PContGuard",
+            "pattern": "PNanCheck",
             "slot": "else",
             "line": 273,
-            "bindings": {},
+            "bindings": {
+              "op": "==",
+              "v": "self -> prev_omega_roll"
+            },
             "nodes": [
               {
                 "tag": "if",
@@ -829,20 +832,7 @@
                 "kind": "stmt"
               }
             ],
-            "children": [
-              {
-                "pattern": "PContPred",
-                "slot": "cond",
-                "line": 0,
-                "bindings": {
-                  "op": "==",
-                  "lhs": "self -> prev_omega_roll",
-                  "rhs": "self -> prev_omega_roll"
-                },
-                "nodes": [],
-                "children": []
-              }
-            ]
+            "children": []
           },
           {
             "pattern": "PContGuard",

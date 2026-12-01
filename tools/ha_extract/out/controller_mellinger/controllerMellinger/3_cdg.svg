@@ -158,9 +158,9 @@
 <!-- n35 -->
 <g id="node22" class="node">
 <title>n35</title>
-<polygon fill="#ffe5b4" stroke="black" points="1229.33,-347 864.33,-317 1229.33,-287 1594.33,-317 1229.33,-347"/>
+<polygon fill="#eeeeee" stroke="black" points="1229.33,-347 864.33,-317 1229.33,-287 1594.33,-317 1229.33,-347"/>
 <text text-anchor="middle" x="1229.33" y="-320" font-family="monospace" font-size="10.00">L273 &#160;if &#160;&#160;&#160;&#160;self &#45;&gt; prev_omega_roll == self &#45;&gt; prev_om...</text>
-<text text-anchor="middle" x="1229.33" y="-309" font-family="monospace" font-size="10.00">«PContGuard»</text>
+<text text-anchor="middle" x="1229.33" y="-309" font-family="monospace" font-size="10.00">«PNanCheck»</text>
 </g>
 <!-- n112&#45;&gt;n35 -->
 <g id="edge9" class="edge">
