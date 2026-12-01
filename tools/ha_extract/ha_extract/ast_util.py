@@ -156,3 +156,23 @@ def arrow_access(base: ci.Cursor) -> bool:
 
 def is_bool(c: ci.Cursor) -> bool:
     return strip(c).type.get_canonical().kind == ci.TypeKind.BOOL
+
+
+FieldPath = tuple  # FIELD_DECL USRs from the outermost member inwards: sp->mode.z -> (mode, z)
+
+
+def member_path(e: ci.Cursor) -> tuple[ci.Cursor, FieldPath] | None:
+    """(base expression, field path) of a member access, identified by the FIELD_DECLs clang
+    resolved for each `.` / `->` step (not by spelling). None if `e` is not a member access."""
+    e = strip(e)
+    usrs: list[str] = []
+    while e.kind == ci.CursorKind.MEMBER_REF_EXPR and children(e):
+        d = e.referenced
+        if d is None or d.kind != ci.CursorKind.FIELD_DECL:
+            return None
+        if not is_anonymous_member(e):
+            usrs.append(d.get_usr())
+        e = strip(children(e)[0])
+    if not usrs:
+        return None
+    return e, tuple(reversed(usrs))

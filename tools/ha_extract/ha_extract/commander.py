@@ -20,7 +20,8 @@ Algorithm: IFDS tabulation (Reps, Horwitz, Sagiv, POPL'95) over the exploded sup
     `if (posSetMode) ... if (!posSetMode)` stays consistent (path-sensitive where needed)
 
 Nothing about the commander is written in; everything is derived from the code:
-  tracked type   the struct of the controller's setpoint parameter (setpoint_t)
+  tracked type   the struct of the input parameter the mode fields come from (setpoint_t);
+                 that parameter and its fields are found by discover.py, not named
   program        every source file that uses that type
   call graph     direct calls, and calls through function pointers resolved by type:
                  any address-taken function whose type matches the pointer
@@ -35,7 +36,8 @@ Nothing about the commander is written in; everything is derived from the code:
                  middle of a function body is not modelled.
 
 Library functions have no source here, so their effect on memory is modelled (LIBRARY):
-memset / memcpy and the FreeRTOS queue send/receive functions.
+memset / memcpy and the FreeRTOS queue send/receive functions. The entries are chosen by
+hand; see the note at LIBRARY for the limitation and the planned fix.
 
     python -m ha_extract.commander
 """
@@ -52,12 +54,37 @@ from pathlib import Path
 
 import clang.cindex as ci
 
-from ha_extract.ast_util import binary_op, children, strip, unary_op
+from ha_extract.ast_util import binary_op, children, member_path, strip, unary_op
 from ha_extract.cdg import FunctionGraphs, Label, UnsupportedConstruct
 from ha_extract.flow import _source_slice
 from ha_extract.parse import REPO_ROOT, parse_file
 
 K = ci.CursorKind
+
+# LIBRARY: what calls without a definition in the analysed program do to setpoint objects.
+#
+# LIMITATION (hand-selected): which functions appear here was decided by hand, from reading the
+# Crazyflie commander. Only these calls become events (_walk, _effects, process); any other
+# call without a definition is silently ignored, even if it writes a setpoint. A function left
+# out of this table (e.g. xQueueSendFromISR, a new copy helper, another firmware's queue API)
+# would drop that data flow without warning, and the reachable mode combinations, and so the
+# automaton's mode domain, would be wrong.
+#
+# Checked for this firmware (2026-12): the calls without a definition that receive a setpoint
+# object (selected by argument type / resolved object, not by name) are exactly memcpy, memset,
+# xQueueOverwrite, xQueuePeek and xQueueSend, all covered below.
+#
+# FUTURE WORK, for using this generator on other code:
+#   1. Select automatically: every call without a definition whose arguments carry a tracked
+#      object (pointer, &obj, through casts) becomes an event, whether or not it is listed here.
+#   2. Give each selected call its effect from the code, not from a name:
+#        - builtins recognised by clang (BuiltinAttr: memcpy, memset, memmove) -> C semantics;
+#        - functions whose source is part of the build (vendor/Kbuild compiles FreeRTOS/queue.c;
+#          the pinned submodule must be checked out) -> analysed like any other function, which
+#          needs a memory model for the queue storage (pcWriteTo / pcReadFrom, uxItemSize);
+#        - anything else -> from the prototype: objects behind non-const pointers become '*'.
+#   3. Gate: list calls that could not be given an effect as "unmodelled" in 5_modes.txt; if one
+#      lies on the way from a producer to the controller, do not restrict the mode domain.
 LIBRARY = {"memset": "zero", "memcpy": "copy",
            "xQueueOverwrite": "send", "xQueueSend": "send", "xQueueSendToBack": "send",
            "xQueueSendToFront": "send", "xQueuePeek": "recv", "xQueueReceive": "recv"}
@@ -155,15 +182,22 @@ class ModeSearch:
     """IFDS tabulation of (object, mode vector) facts to the controller's setpoint parameter."""
 
     def __init__(self, controller: ci.Cursor, fields: list[str], values: dict[str, list[str]],
-                 member: str = "mode", files: list[str] | None = None):
+                 paths: list[tuple], member: str = "mode", files: list[str] | None = None,
+                 input_index: int | None = None):
         self.fields, self.values, self.member = fields, values, member
+        # a field is identified by its declaration path (FIELD_DECL USRs), its name is for display
+        self.slot = {tuple(p): i for i, p in enumerate(paths)}
         self.enum_fields = [f for f in fields if values[f][0] != "false"]
         self.flag_fields = [f for f in fields if values[f][0] == "false"]
         self.zero = tuple(values[f][0] for f in fields)
         self.star = tuple("*" for _ in fields)
-        # the tracked type: the controller parameter whose pointee has the mode member
+        # the tracked type: the input parameter the fields belong to (discover.py), or, for the
+        # name-based field list, the parameter whose pointee has the `mode` member
         params = list(controller.get_arguments())
-        self.tap_index = next(i for i, p in enumerate(params) if self._has_member(p.type, member))
+        if input_index is not None:                       # given by the user (discovery)
+            self.tap_index = input_index
+        else:
+            self.tap_index = next(i for i, p in enumerate(params) if self._has_member(p.type, member))
         sp_type = params[self.tap_index].type.get_pointee()
         self.tracked = sp_type.get_canonical().spelling.replace("const ", "")
         self.typedef = sp_type.spelling.replace("const ", "").strip()
@@ -234,19 +268,17 @@ class ModeSearch:
         return None
 
     def field_ref(self, lhs: ci.Cursor, fn: ci.Cursor):
-        """(object, field) for obj.mode.f / obj->mode.f / obj->flag."""
-        lhs = strip(lhs)
-        if lhs.kind != K.MEMBER_REF_EXPR or not children(lhs):
+        """(object, slot) of a write to a tracked field: the member declarations clang resolved
+        for the access (sp->mode.z -> mode, z) must form one of the domain's field paths."""
+        mp = member_path(lhs)
+        if mp is None:
             return None
-        base = strip(children(lhs)[0])
-        if lhs.spelling in self.enum_fields and base.kind == K.MEMBER_REF_EXPR \
-                and base.spelling == self.member and children(base):
-            o = self.obj(children(base)[0], fn)
-            return (o, lhs.spelling) if o else None
-        if lhs.spelling in self.flag_fields:
-            o = self.obj(base, fn)
-            return (o, lhs.spelling) if o else None
-        return None
+        base, path = mp
+        i = self.slot.get(path)
+        if i is None:
+            return None
+        o = self.obj(base, fn)
+        return (o, i) if o else None
 
     def _whole_lhs(self, lhs: ci.Cursor, fn: ci.Cursor) -> str | None:
         s = strip(lhs)
@@ -471,10 +503,10 @@ class ModeSearch:
             fr = self.field_ref(lhs, fn)
             if fr is None:
                 return self.whole(self._whole_lhs(lhs, fn), rhs, fn, d)
-            o, f = fr
+            o, i = fr
+            f = self.fields[i]                            # display name: value() reads it as before
             if d is None or d.obj != o:
                 return [d]
-            i = self.fields.index(f)
             r = strip(rhs)
             if r.kind == K.CONDITIONAL_OPERATOR:      # c ? A : B, correlated through atoms
                 c, ta, fa = children(r)
@@ -706,9 +738,79 @@ class ModeSearch:
         return out
 
 
+class MultiSearch:
+    """Mode fields from several input parameters: one search per parameter, and the joint
+    vectors are the product of their results. Correlation between parameters is not tracked
+    (an over-approximation of the reachable vectors)."""
+
+    def __init__(self, controller: ci.Cursor, dom, groups: list[list[int]], files=None):
+        self.n = len(dom.fields)
+        self.parts = [(g, ModeSearch(controller, [dom.fields[i] for i in g],
+                                     {dom.fields[i]: dom.values[dom.fields[i]] for i in g},
+                                     [dom.paths[i] for i in g], files=files, input_index=dom.params[g[0]]))
+                      for g in groups]
+
+    def solve(self) -> None:
+        for _, s in self.parts:
+            s.solve()
+
+    def reachable(self) -> dict[tuple, set]:
+        out: dict[tuple, set] = {}
+        for combo in itertools.product(*[list(s.reachable().items()) for _, s in self.parts]):
+            vec: list = [None] * self.n
+            origins: set = set()
+            for (g, _), (v, os_) in zip(self.parts, combo):
+                for i, x in zip(g, v):
+                    vec[i] = x
+                origins |= os_
+            out[tuple(vec)] = origins
+        return out
+
+    # what report() reads
+    @property
+    def graphs(self):
+        return {k: v for _, s in self.parts for k, v in s.graphs.items()}
+
+    @property
+    def prog(self):
+        from types import SimpleNamespace
+        return SimpleNamespace(files=sorted({f for _, s in self.parts for f in s.prog.files}),
+                               tus=[t for _, s in self.parts for t in s.prog.tus])
+
+    @property
+    def rounds(self):
+        return max(s.rounds for _, s in self.parts)
+
+    @property
+    def path(self):
+        return [e for _, s in self.parts for e in s.path]
+
+    @property
+    def entry_points(self):
+        seen = {}
+        for _, s in self.parts:
+            for e in s.entry_points:
+                seen.setdefault(e.get_usr(), e)
+        return list(seen.values())
+
+
+def search_for(controller: ci.Cursor, dom, files: list[str] | None = None):
+    """The search for an automaton's mode domain: discovered (one search per input parameter the
+    fields come from) or name-based (the parameter whose struct has the `mode` member)."""
+    if dom.disc is None:
+        return ModeSearch(controller, dom.fields, dom.values, dom.paths, dom.member or "mode", files=files)
+    groups: dict[int, list[int]] = {}
+    for i, p in enumerate(dom.params):
+        groups.setdefault(p, []).append(i)
+    if len(groups) == 1:
+        (p, _), = groups.items()
+        return ModeSearch(controller, dom.fields, dom.values, dom.paths, files=files, input_index=p)
+    return MultiSearch(controller, dom, list(groups.values()), files)
+
+
 def commander_modes(controller: ci.Cursor, fields: list[str], values: dict[str, list[str]],
-                    member: str = "mode") -> dict[tuple, set]:
-    ms = ModeSearch(controller, fields, values, member)
+                    paths: list[tuple], member: str = "mode", input_index: int | None = None) -> dict[tuple, set]:
+    ms = ModeSearch(controller, fields, values, paths, member, input_index=input_index)
     ms.solve()
     return ms.reachable()
 
@@ -717,8 +819,11 @@ def short(v: str) -> str:
     return v[4:] if v.startswith("mode") else v
 
 
-def report(fields, modes: dict[tuple, set], search: ModeSearch | None = None) -> str:
+def report(fields, modes: dict[tuple, set], search=None) -> str:
     out = [f"== Mode vectors reaching the controller: {len(modes)}"]
+    if isinstance(search, MultiSearch):
+        out.append("   fields from several input parameters: searched per parameter, joint vectors "
+                   "= product (correlation between parameters not tracked)")
     if search is not None:
         out.append(f"   IFDS tabulation over the CFGs of {sum(g is not None for g in search.graphs.values())} "
                    f"functions in {len(search.prog.files)} files ({search.rounds} rounds, "
@@ -743,7 +848,7 @@ def main() -> None:
     r = parse_file(args.controller)
     fn = next(c for c in function_definitions(r.tu) if c.spelling == args.function)
     a, _ = automaton_for(r.tu, fn)
-    ms = ModeSearch(fn, a.domain.fields, a.domain.values, a.domain.member or "mode")
+    ms = search_for(fn, a.domain)
     ms.solve()
     sys.stdout.write(report(a.domain.fields, ms.reachable(), ms))
 

@@ -570,8 +570,7 @@ def validate(lins: list[Linear], q: Location, a: Automaton, harness: Harness, ru
     rng = random.Random(seed)
     vec = dict(zip(a.domain.fields, min(q.vectors))) if a.domain.fields else {}
     mode_vals = []
-    for m in modes:
-        f = m.split(".")[-1].split("->")[-1]
+    for f, m in zip(a.domain.fields, modes):              # modes = a.domain.c_paths(), same order
         vals = a.domain.values.get(f, [])
         mode_vals.append(float(vals.index(vec[f])) if f in vec and vals[0] != "false"
                          else float(vec.get(f) == "true"))
@@ -699,8 +698,7 @@ def build(tu: ci.TranslationUnit, fn: ci.Cursor, trials: int = 40, locations: li
     maps = tick_maps(a, values)
     outputs = output_paths(a, h)
 
-    modes = [f"setpoint->mode.{f}" if a.domain.values[f][0] != "false" else f"setpoint->{f}"
-             for f in a.domain.fields]
+    modes = a.domain.c_paths()
     st = _c_paths(a.state)
     ins = _c_paths(a.inputs)
     outs = list(dict.fromkeys(st + outputs))
@@ -949,6 +947,9 @@ def main() -> None:
     ap.add_argument("--modes", choices=["all", "commander"], default="commander",
                     help="mode vectors: all combinations, or only those the commander side can produce")
     ap.add_argument("--workers", type=int, help="parallel worker processes (default: CPU count)")
+    ap.add_argument("--fields", choices=["discover", "pattern"], default="discover",
+                    help="mode fields: discovered from the branches over the input parameters, or "
+                         "chosen by the name-based patterns (earlier method)")
     ap.add_argument("--json", help="write the models as JSON to this path")
     args = ap.parse_args()
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -959,10 +960,13 @@ def main() -> None:
     try:
         a = None
         if args.modes == "commander":
-            from ha_extract.commander import commander_modes
-            a0, _ = automaton_for(r.tu, fn)
-            a, _ = automaton_for(r.tu, fn, modes=commander_modes(fn, a0.domain.fields, a0.domain.values,
-                                                                 a0.domain.member or "mode"))
+            from ha_extract.commander import search_for
+            a0, _ = automaton_for(r.tu, fn, fields=args.fields)
+            ms = search_for(fn, a0.domain)
+            ms.solve()
+            a, _ = automaton_for(r.tu, fn, modes=ms.reachable(), fields=args.fields)
+        else:
+            a, _ = automaton_for(r.tu, fn, fields=args.fields)
         res = build(r.tu, fn, args.trials, check=not args.no_check, a=a, workers=args.workers)
     except HarnessError as e:
         raise SystemExit(str(e))

@@ -17,6 +17,8 @@ writes to tools/ha_extract/out/<file>/<function>/ (or -o DIR):
                               locations with invariants and equations, edges with
                               guards and resets
     5_automaton.json / .txt   the same plus X/P/U/Y, shared flow, flat product
+    5_fields.txt              the mode fields discovered from the branches over the input
+                              parameters, with witnesses (not with --fields pattern)
     5_modes.txt               with --modes commander: the mode vectors the commander side
                               can deliver to the controller, and from where
     6_lti.json / .txt         with --lti: x := A x + B u per location and tick (Park et al.
@@ -262,11 +264,17 @@ def render(dot_path: Path) -> Path | None:
 
 def export_function(tu: ci.TranslationUnit, fn: ci.Cursor, out: Path, patterns: str = "controller",
                     raw_ast: bool = False, full: bool = False, split: str = "reset", lti: bool = False,
-                    trials: int = 40, modes: str = "all") -> Path:
+                    trials: int = 40, modes: str = "all", fields: str = "discover") -> Path:
     out.mkdir(parents=True, exist_ok=True)
     macros = MacroIndex(tu)
     g = FunctionGraphs(fn)
-    roots = match_function(g, macros, pattern_set(patterns))
+    disc = pset = None
+    if fields == "discover" and patterns == "controller":    # mode fields from the branches
+        from ha_extract.automaton import discovered_patterns
+        from ha_extract.discover import Discovery
+        disc = Discovery(fn)
+        pset = discovered_patterns(disc)
+    roots = match_function(g, macros, pset or pattern_set(patterns))
 
     files = {
         "1_ast.dot": ast_dot(fn, macros, raw_ast),
@@ -274,16 +282,21 @@ def export_function(tu: ci.TranslationUnit, fn: ci.Cursor, out: Path, patterns: 
         "3_cdg.dot": cdg_dot(g, macros, claimed_nodes(roots), full),
         "4_instances.dot": instances_dot(fn.spelling, roots),
     }
-    automaton = build_automaton(g, roots, macros, split) if patterns == "controller" else None
+    index = disc.index if disc is not None else None
+    automaton = build_automaton(g, roots, macros, split, index=index, disc=disc, patterns=pset) \
+        if patterns == "controller" else None
+    reach = None
     if automaton is not None and modes == "commander":
-        from ha_extract.commander import ModeSearch, report as modes_report
-        search = ModeSearch(fn, automaton.domain.fields, automaton.domain.values,
-                            automaton.domain.member or "mode")
+        from ha_extract.commander import report as modes_report, search_for
+        search = search_for(fn, automaton.domain)
         search.solve()
         reach = search.reachable()
         (out / "5_modes.txt").write_text(modes_report(automaton.domain.fields, reach, search))
-        automaton = build_automaton(g, roots, macros, split, modes=reach)
+        automaton = build_automaton(g, roots, macros, split, index=index, modes=reach, disc=disc, patterns=pset)
         automaton.reachable = True
+    if disc is not None:
+        from ha_extract.discover import report as fields_report
+        (out / "5_fields.txt").write_text(fields_report(disc, disc.candidates()))
     lti_res = None
     if automaton is not None and lti:
         from ha_extract import lti as lti_mod
@@ -317,6 +330,8 @@ img{{max-width:none}}</style>
 <h1>{html.escape(fn.spelling)} <small>({html.escape(Path(tu.spelling).name)})</small></h1>
 <p>Instance tree as text: <a href="4_instances.txt">4_instances.txt</a> · JSON: <a href="4_instances.json">4_instances.json</a>
 · Automaton report: <a href="5_automaton.txt">5_automaton.txt</a> · JSON: <a href="5_automaton.json">5_automaton.json</a>
+{'· Mode fields: <a href="5_fields.txt">5_fields.txt</a>' if disc is not None else ''}
+{'· Reachable modes: <a href="5_modes.txt">5_modes.txt</a>' if reach is not None else ''}
 {'· Linear dynamics: <a href="6_lti.txt">6_lti.txt</a> · JSON: <a href="6_lti.json">6_lti.json</a>' if lti_res else ''}</p>
 {sections}
 """)
@@ -340,6 +355,9 @@ def main() -> None:
     ap.add_argument("--modes", choices=["all", "commander"], default="all",
                     help="mode vectors for step 4: all combinations, or only those the commander side "
                          "(CRTP decoders, high-level commander, external receiver, supervisor) can produce")
+    ap.add_argument("--fields", choices=["discover", "pattern"], default="discover",
+                    help="mode fields: discovered from the branches over the input parameters "
+                         "(5_fields.txt), or chosen by the name-based patterns (earlier method)")
     args = ap.parse_args()
 
     r = parse_file(args.file)
@@ -349,7 +367,7 @@ def main() -> None:
         raise SystemExit("no matching function definitions")
     for fn in fns:
         d = export_function(r.tu, fn, base / fn.spelling, args.patterns, args.raw, args.full,
-                           args.split_guards, args.lti, args.trials, args.modes)
+                           args.split_guards, args.lti, args.trials, args.modes, args.fields)
         print(f"{fn.spelling}: {d / 'index.html'}")
 
 

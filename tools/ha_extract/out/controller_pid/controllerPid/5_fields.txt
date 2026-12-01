@@ -1,0 +1,219 @@
+== Mode fields of controllerPid, discovered from its branches
+   input parameters (not written through): setpoint (const setpoint_t *), sensors (const sensorData_t *), state (const state_t *), stabilizerStep (const stabilizerStep_t)
+   output parameters: control
+   38 branch conditions resolved over the CFGs (reaching definitions, calls with their contexts)
+   candidates: input paths with a finite domain (enum, bool) that a branch depends on: 8
+
+   x              setpoint->mode.x             enum  {modeDisable, modeAbs, modeVelocity}  offset 124
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L124 <- controller_pid.c:L124 mode.x
+        branch position_controller_pid.c:L219 <- position_controller_pid.c:L219 mode.x
+   y              setpoint->mode.y             enum  {modeDisable, modeAbs, modeVelocity}  offset 128
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L124 <- controller_pid.c:L124 mode.y
+        branch position_controller_pid.c:L224 <- position_controller_pid.c:L224 mode.y
+   z              setpoint->mode.z             enum  {modeDisable, modeAbs, modeVelocity}  offset 132
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L121 <- controller_pid.c:L121 mode.z
+        branch controller_pid.c:L163 <- controller_pid.c:L161 control.thrust := actuatorThrust <- controller_pid.c:L121 mode.z
+        (+2 more branches)
+   roll           setpoint->mode.roll          enum  {modeDisable, modeAbs, modeVelocity}  offset 136
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L134 <- controller_pid.c:L134 mode.roll
+   pitch          setpoint->mode.pitch         enum  {modeDisable, modeAbs, modeVelocity}  offset 140
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L137 <- controller_pid.c:L137 mode.pitch
+   yaw            setpoint->mode.yaw           enum  {modeDisable, modeAbs, modeVelocity}  offset 144
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L87 <- controller_pid.c:L87 mode.yaw
+        branch controller_pid.c:L95 <- controller_pid.c:L93 delta := capAngle ( attitudeDesired . yaw - state -> attitu <- controller_pid.c:L93 arg angle of capAngle() <- controller_pid.c:L88 attitudeDesired.yaw := capAngle ( attitudeDesired . yaw + setpoint -> att <- controller_pid.c:L88 arg angle of capAngle() <- controller_pid.c:L112 attitudeDesired . yaw := capAngle ( attitudeDesired . yaw ) <- controller_pid.c:L112 arg angle of capAngle() <- controller_pid.c:L87 mode.yaw
+        (+39 more branches)
+   quat           setpoint->mode.quat          enum  {modeDisable, modeAbs, modeVelocity}  offset 148
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L69 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L81 <- return of setpointModeChanged() <- controller_pid.c:L69 is_mode_changed := ( memcmp ( & setpoint -> mode , & previous_mode ,  <- controller_pid.c:L70 previous_mode := setpoint -> mode <- controller_pid.c:L70 mode <- bytes [0,28) read by memcmp()
+        branch controller_pid.c:L95 <- controller_pid.c:L93 delta := capAngle ( attitudeDesired . yaw - state -> attitu <- controller_pid.c:L93 arg angle of capAngle() <- controller_pid.c:L88 attitudeDesired.yaw := capAngle ( attitudeDesired . yaw + setpoint -> att <- controller_pid.c:L88 arg angle of capAngle() <- controller_pid.c:L112 attitudeDesired . yaw := capAngle ( attitudeDesired . yaw ) <- controller_pid.c:L112 arg angle of capAngle() <- controller_pid.c:L106 mode.quat
+        branch controller_pid.c:L95 <- controller_pid.c:L93 delta := capAngle ( attitudeDesired . yaw - state -> attitu <- controller_pid.c:L93 arg angle of capAngle() <- controller_pid.c:L112 attitudeDesired . yaw := capAngle ( attitudeDesired . yaw ) <- controller_pid.c:L112 arg angle of capAngle() <- controller_pid.c:L106 mode.quat
+        (+11 more branches)
+   velocity_body  setpoint->velocity_body      bool  {false, true}  offset 120
+        branch position_controller_pid.c:L221 <- position_controller_pid.c:L221 velocity_body
+        branch position_controller_pid.c:L226 <- position_controller_pid.c:L226 velocity_body
+
+== Other sources of branch conditions (never mode fields)
+   input (not finite)   sensors->gyro.x, sensors->gyro.y, sensors->gyro.z, setpoint->attitude.yaw, setpoint->attitudeRate.yaw, setpoint->thrust, stabilizerStep, state->attitude.pitch, state->attitude.roll, state->attitude.yaw, state->position.x, state->position.y
+   input (whole struct) setpoint->mode
+   local                delta (written at pid.c:L87), delta (written at pid.c:L89), output (written at pid.c:L120), result (written at controller_pid.c:L56), result (written at controller_pid.c:L60)
+   output:control       control.thrust
+   parameter            posFiltCutoff, posFiltEnable, posZFiltCutoff, posZFiltEnable, thrustScale, velFiltCutoff, velFiltEnable, velMaxOverhead, velZFiltCutoff, velZFiltEnable, xVelMax, yVelMax ...
+   state                actuatorThrust, attitudeDesired.pitch, attitudeDesired.roll, attitudeDesired.yaw, pidPitch.dFilter.a1, pidPitch.dFilter.a2, pidPitch.dFilter.b0, pidPitch.dFilter.b1, pidPitch.dFilter.b2, pidPitch.dFilter.delay_element_1, pidPitch.dFilter.delay_element_2, pidPitch.deriv ...
+   unknown              depth, depth.attitudeRate.yaw, z
+
+== Values with several possible definitions (followed as phi; a branch on one is no mode guard)
+   controller_pid.c:L112: attitudeDesired.yaw has 13 possible values
+   controller_pid.c:L112: attitudeDesired.yaw has 6 possible values
+   controller_pid.c:L129: attitudeDesired.pitch has 6 possible values
+   controller_pid.c:L129: attitudeDesired.roll has 6 possible values
+   controller_pid.c:L129: attitudeDesired.yaw has 9 possible values
+   controller_pid.c:L142: rateDesired.pitch has 4 possible values
+   controller_pid.c:L142: rateDesired.roll has 4 possible values
+   controller_pid.c:L142: rateDesired.yaw has 2 possible values
+   controller_pid.c:L149: control.yaw has 4 possible values
+   controller_pid.c:L151: control.thrust has 3 possible values
+   controller_pid.c:L152: control.roll has 3 possible values
+   controller_pid.c:L153: control.pitch has 3 possible values
+   controller_pid.c:L154: control.yaw has 5 possible values
+   controller_pid.c:L161: actuatorThrust has 6 possible values
+   controller_pid.c:L163: control.thrust has 4 possible values
+   controller_pid.c:L170: control.thrust has 4 possible values
+   controller_pid.c:L171: control.roll has 4 possible values
+   controller_pid.c:L172: control.pitch has 4 possible values
+   controller_pid.c:L173: control.yaw has 5 possible values
+   controller_pid.c:L55: result has 2 reaching definitions
+   controller_pid.c:L59: result has 3 reaching definitions
+   controller_pid.c:L63: result has 3 reaching definitions
+   controller_pid.c:L88: attitudeDesired.yaw has 8 possible values
+   controller_pid.c:L93: attitudeDesired.yaw has 2 possible values
+   controller_pid.c:L93: attitudeDesired.yaw has 9 possible values
+   filter.c:L90: pidPitch.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidPitch.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: pidPitchRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidPitchRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: pidRoll.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidRoll.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: pidRollRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidRollRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: pidYaw.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidYaw.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: pidYawRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L90: pidYawRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L90: this.pidX.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L90: this.pidX.pid.dFilter.delay_element_2 has 3 possible values
+   filter.c:L90: this.pidY.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L90: this.pidY.pid.dFilter.delay_element_2 has 3 possible values
+   filter.c:L96: delay_element_0 has 2 reaching definitions
+   filter.c:L96: pidPitch.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidPitch.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: pidPitchRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidPitchRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: pidRoll.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidRoll.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: pidRollRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidRollRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: pidYaw.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidYaw.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: pidYawRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L96: pidYawRate.dFilter.delay_element_2 has 2 possible values
+   filter.c:L96: this.pidX.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L96: this.pidX.pid.dFilter.delay_element_2 has 3 possible values
+   filter.c:L96: this.pidY.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L96: this.pidY.pid.dFilter.delay_element_2 has 3 possible values
+   filter.c:L98: pidPitch.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: pidPitchRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: pidRoll.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: pidRollRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: pidYaw.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: pidYawRate.dFilter.delay_element_1 has 2 possible values
+   filter.c:L98: this.pidX.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L98: this.pidY.pid.dFilter.delay_element_1 has 3 possible values
+   filter.c:L99: delay_element_0 has 2 reaching definitions
+   math3d.h:L576: q has 4 reaching definitions
+   math3d.h:L687: v has 3 reaching definitions
+   pid.c:L102: pidPitch.deriv has 7 possible values
+   pid.c:L102: pidPitchRate.deriv has 6 possible values
+   pid.c:L102: pidRoll.deriv has 7 possible values
+   pid.c:L102: pidRollRate.deriv has 6 possible values
+   pid.c:L102: pidYaw.deriv has 6 possible values
+   pid.c:L102: pidYawRate.deriv has 6 possible values
+   pid.c:L102: this.pidX.pid.deriv has 7 possible values
+   pid.c:L102: this.pidY.pid.deriv has 7 possible values
+   pid.c:L108: pidPitch.error has 8 possible values
+   pid.c:L108: pidPitchRate.error has 7 possible values
+   pid.c:L108: pidRoll.error has 8 possible values
+   pid.c:L108: pidRollRate.error has 7 possible values
+   pid.c:L108: pidYaw.error has 7 possible values
+   pid.c:L108: pidYawRate.error has 7 possible values
+   pid.c:L108: this.pidX.pid.error has 8 possible values
+   pid.c:L108: this.pidY.pid.error has 8 possible values
+   pid.c:L113: pidPitch.integ has 2 possible values
+   pid.c:L113: pidPitch.integ has 5 possible values
+   pid.c:L113: pidPitchRate.integ has 2 possible values
+   pid.c:L113: pidPitchRate.integ has 4 possible values
+   pid.c:L113: pidRoll.integ has 2 possible values
+   pid.c:L113: pidRoll.integ has 5 possible values
+   pid.c:L113: pidRollRate.integ has 2 possible values
+   pid.c:L113: pidRollRate.integ has 4 possible values
+   pid.c:L113: pidYaw.integ has 2 possible values
+   pid.c:L113: pidYaw.integ has 4 possible values
+   pid.c:L113: pidYawRate.integ has 2 possible values
+   pid.c:L113: pidYawRate.integ has 4 possible values
+   pid.c:L113: this.pidX.pid.integ has 2 possible values
+   pid.c:L113: this.pidX.pid.integ has 5 possible values
+   pid.c:L113: this.pidY.pid.integ has 2 possible values
+   pid.c:L113: this.pidY.pid.integ has 5 possible values
+   pid.c:L137: this.pidVX.pid.outputLimit has 2 possible values
+   pid.c:L137: this.pidVY.pid.outputLimit has 2 possible values
+   pid.c:L137: this.pidVZ.pid.outputLimit has 2 possible values
+   pid.c:L137: this.pidX.pid.outputLimit has 2 possible values
+   pid.c:L137: this.pidY.pid.outputLimit has 2 possible values
+   pid.c:L137: this.pidZ.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidVX.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidVY.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidVZ.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidX.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidY.pid.outputLimit has 2 possible values
+   pid.c:L139: this.pidZ.pid.outputLimit has 2 possible values
+   pid.c:L144: output has 2 reaching definitions
+   pid.c:L207: this.pidVX.pid.enableDFilter has 3 possible values
+   pid.c:L207: this.pidVY.pid.enableDFilter has 3 possible values
+   pid.c:L207: this.pidVZ.pid.enableDFilter has 3 possible values
+   pid.c:L207: this.pidX.pid.enableDFilter has 3 possible values
+   pid.c:L207: this.pidY.pid.enableDFilter has 3 possible values
+   pid.c:L207: this.pidZ.pid.enableDFilter has 3 possible values
+   pid.c:L62: pidPitch.desired has 2 possible values
+   pid.c:L62: pidPitchRate.desired has 2 possible values
+   pid.c:L62: pidRoll.desired has 2 possible values
+   pid.c:L62: pidRollRate.desired has 2 possible values
+   pid.c:L62: pidYaw.desired has 2 possible values
+   pid.c:L62: pidYawRate.desired has 2 possible values
+   pid.c:L62: this.pidX.pid.desired has 2 possible values
+   pid.c:L62: this.pidY.pid.desired has 2 possible values
+   pid.c:L65: pidPitch.error has 6 possible values
+   pid.c:L65: pidPitchRate.error has 5 possible values
+   pid.c:L65: pidRoll.error has 6 possible values
+   pid.c:L65: pidRollRate.error has 5 possible values
+   pid.c:L65: pidYaw.error has 5 possible values
+   pid.c:L65: pidYawRate.error has 5 possible values
+   pid.c:L65: this.pidX.pid.error has 6 possible values
+   pid.c:L65: this.pidY.pid.error has 6 possible values
+   pid.c:L67: pidPitch.error has 6 possible values
+   pid.c:L67: pidPitchRate.error has 5 possible values
+   pid.c:L67: pidRoll.error has 6 possible values
+   pid.c:L67: pidRollRate.error has 5 possible values
+   pid.c:L67: pidYaw.error has 5 possible values
+   pid.c:L67: pidYawRate.error has 5 possible values
+   pid.c:L67: this.pidX.pid.error has 6 possible values
+   pid.c:L67: this.pidY.pid.error has 6 possible values
+   pid.c:L82: pidPitch.prevMeasured has 3 possible values
+   pid.c:L82: pidPitchRate.prevMeasured has 2 possible values
+   pid.c:L82: pidRoll.prevMeasured has 3 possible values
+   pid.c:L82: pidRollRate.prevMeasured has 2 possible values
+   pid.c:L82: pidYaw.prevMeasured has 2 possible values
+   pid.c:L82: pidYawRate.prevMeasured has 2 possible values
+   pid.c:L82: this.pidX.pid.prevMeasured has 3 possible values
+   pid.c:L82: this.pidY.pid.prevMeasured has 3 possible values
+   pid.c:L96: this.pidX.pid.enableDFilter has 2 possible values
+   pid.c:L96: this.pidY.pid.enableDFilter has 2 possible values
+   pid.c:L97: delta has 3 reaching definitions
+   pid.c:L99: delta has 3 reaching definitions
+   position_controller_pid.c:L186: this.pidVX.setpoint has 3 possible values
+   position_controller_pid.c:L186: this.pidVY.setpoint has 3 possible values
+   position_controller_pid.c:L186: this.pidVZ.setpoint has 3 possible values
+   position_controller_pid.c:L186: this.pidX.setpoint has 3 possible values
+   position_controller_pid.c:L186: this.pidY.setpoint has 3 possible values
+   position_controller_pid.c:L186: this.pidZ.setpoint has 3 possible values
+   position_controller_pid.c:L233: setpoint_velocity has 8 reaching definitions

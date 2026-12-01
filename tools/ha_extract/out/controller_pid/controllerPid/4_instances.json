@@ -5,8 +5,7 @@
     "line": 79,
     "bindings": {},
     "globals": {
-      "fn": "controllerPid",
-      "sp": "setpoint"
+      "fn": "controllerPid"
     },
     "nodes": [
       {
@@ -144,9 +143,7 @@
                 "slot": "cond",
                 "line": 0,
                 "bindings": {
-                  "op": "==",
-                  "field": "yaw",
-                  "modeConst": "modeVelocity"
+                  "cond": "setpoint -> mode . yaw == modeVelocity"
                 },
                 "nodes": [],
                 "children": []
@@ -275,9 +272,7 @@
                     "slot": "cond",
                     "line": 0,
                     "bindings": {
-                      "op": "==",
-                      "field": "yaw",
-                      "modeConst": "modeAbs"
+                      "cond": "setpoint -> mode . yaw == modeAbs"
                     },
                     "nodes": [],
                     "children": []
@@ -315,9 +310,7 @@
                         "slot": "cond",
                         "line": 0,
                         "bindings": {
-                          "op": "==",
-                          "field": "quat",
-                          "modeConst": "modeAbs"
+                          "cond": "setpoint -> mode . quat == modeAbs"
                         },
                         "nodes": [],
                         "children": []
@@ -473,9 +466,7 @@
                 "slot": "cond",
                 "line": 0,
                 "bindings": {
-                  "op": "==",
-                  "field": "z",
-                  "modeConst": "modeDisable"
+                  "cond": "setpoint -> mode . z == modeDisable"
                 },
                 "nodes": [],
                 "children": []
@@ -510,35 +501,10 @@
                 "slot": "cond",
                 "line": 0,
                 "bindings": {
-                  "op": "||"
+                  "cond": "setpoint -> mode . x == modeDisable || setpoint -> mode . y == modeDisable"
                 },
                 "nodes": [],
-                "children": [
-                  {
-                    "pattern": "PModePred",
-                    "slot": null,
-                    "line": 0,
-                    "bindings": {
-                      "op": "==",
-                      "field": "x",
-                      "modeConst": "modeDisable"
-                    },
-                    "nodes": [],
-                    "children": []
-                  },
-                  {
-                    "pattern": "PModePred",
-                    "slot": null,
-                    "line": 0,
-                    "bindings": {
-                      "op": "==",
-                      "field": "y",
-                      "modeConst": "modeDisable"
-                    },
-                    "nodes": [],
-                    "children": []
-                  }
-                ]
+                "children": []
               }
             ]
           },
@@ -565,9 +531,7 @@
                 "slot": "cond",
                 "line": 0,
                 "bindings": {
-                  "op": "==",
-                  "field": "roll",
-                  "modeConst": "modeVelocity"
+                  "cond": "setpoint -> mode . roll == modeVelocity"
                 },
                 "nodes": [],
                 "children": []
@@ -597,9 +561,7 @@
                 "slot": "cond",
                 "line": 0,
                 "bindings": {
-                  "op": "==",
-                  "field": "pitch",
-                  "modeConst": "modeVelocity"
+                  "cond": "setpoint -> mode . pitch == modeVelocity"
                 },
                 "nodes": [],
                 "children": []

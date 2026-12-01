@@ -52,22 +52,7 @@ def body(name: str) -> Region:
 
 _rate = Macro(r"RATE_DO_EXECUTE(_HZ)?", args=("rate", "tick"))
 
-CONTROLLER_PATTERNS = PatternSet(
-    PatternDef("PController", Region("top", nested=BODY), main=True, level=0,
-               coverage="partialtoplevel"),
-
-    PatternDef("PTiming", Or(
-        If(_rate, then=body("then")),
-        If(UnOp("!", _rate), else_=body("else")),
-    )),
-
-    PatternDef("PModeBranch", If(
-        Ref("PModePred"),
-        then=body("then"),
-        else_=Or(Only(Ref("PModeBranch"), "elif"), body("else")),
-    )),
-
-    PatternDef("PModePred", Or(
+_MODE_PRED_BY_NAME = PatternDef("PModePred", Or(
         BinOp(("==", "!="),
               Member(Member(Var("sp", "global"), "mode"), Field("field")),
               Const("modeConst"),
@@ -76,33 +61,63 @@ CONTROLLER_PATTERNS = PatternSet(
         BinOp("&&", Ref("PModePred"), Ref("PModePred"), op_var="op"),
         BinOp("||", Ref("PModePred"), Ref("PModePred"), op_var="op"),
         UnOp("!", Ref("PModePred")),
-    )),
+    ))
 
-    PatternDef("PNanCheck", If(
-        BinOp(("==", "!="), Expr("v", where=is_numeric), Expr("v"), op_var="op"),
-        then=body("then"), else_=body("else"),
-    )),
 
-    PatternDef("PContGuard", If(
-        Ref("PContPred"),
-        then=body("then"),
-        else_=Or(Only(Ref("PContGuard"), "elif"), body("else")),
-    )),
+def controller_patterns(mode_condition=None) -> PatternSet:
+    """The controller patterns. With `mode_condition` (a predicate on a condition cursor, from
+    discover.Discovery) a branch is a mode branch when its resolved condition is a predicate over
+    the discovered mode fields; nothing is selected by name. Without it, the original name-based
+    PModePred (`sp->mode.field == c`, `sp->flag`) is used."""
+    if mode_condition is not None:
+        mode_pred = PatternDef("PModePred", Expr("cond", where=mode_condition))
+    else:
+        mode_pred = _MODE_PRED_BY_NAME
+    return PatternSet(
+        PatternDef("PController", Region("top", nested=BODY), main=True, level=0,
+                   coverage="partialtoplevel"),
 
-    PatternDef("PContPred", Or(
-        BinOp(CMP_OPS, Expr("lhs", where=is_numeric), Expr("rhs", where=is_numeric), op_var="op"),
-        BinOp("&&", Ref("PContPred"), Ref("PContPred"), op_var="op"),
-        BinOp("||", Ref("PContPred"), Ref("PContPred"), op_var="op"),
-    )),
+        PatternDef("PTiming", Or(
+            If(_rate, then=body("then")),
+            If(UnOp("!", _rate), else_=body("else")),
+        )),
 
-    PatternDef("PReset", If(
-        Expr("g"),
-        then=Region("then", nested=BODY, require=[Ref("PResetCall")]),
-    )),
+        PatternDef("PModeBranch", If(
+            Ref("PModePred"),
+            then=body("then"),
+            else_=Or(Only(Ref("PModeBranch"), "elif"), body("else")),
+        )),
 
-    PatternDef("PResetCall", Stmt(Call(RESET_RX, callee_var="fn"))),
+        mode_pred,
 
-    PatternDef("PLoop", Loop(Expr("cond"), body("body"))),
+        PatternDef("PNanCheck", If(
+            BinOp(("==", "!="), Expr("v", where=is_numeric), Expr("v"), op_var="op"),
+            then=body("then"), else_=body("else"),
+        )),
 
-    PatternDef("POtherIf", If(Expr("cond"), then=body("then"), else_=body("else"))),
-)
+        PatternDef("PContGuard", If(
+            Ref("PContPred"),
+            then=body("then"),
+            else_=Or(Only(Ref("PContGuard"), "elif"), body("else")),
+        )),
+
+        PatternDef("PContPred", Or(
+            BinOp(CMP_OPS, Expr("lhs", where=is_numeric), Expr("rhs", where=is_numeric), op_var="op"),
+            BinOp("&&", Ref("PContPred"), Ref("PContPred"), op_var="op"),
+            BinOp("||", Ref("PContPred"), Ref("PContPred"), op_var="op"),
+        )),
+
+        PatternDef("PReset", If(
+            Expr("g"),
+            then=Region("then", nested=BODY, require=[Ref("PResetCall")]),
+        )),
+
+        PatternDef("PResetCall", Stmt(Call(RESET_RX, callee_var="fn"))),
+
+        PatternDef("PLoop", Loop(Expr("cond"), body("body"))),
+
+        PatternDef("POtherIf", If(Expr("cond"), then=body("then"), else_=body("else"))),
+    )
+
+
+CONTROLLER_PATTERNS = controller_patterns()          # name-based (pattern unit tests, --fields pattern)

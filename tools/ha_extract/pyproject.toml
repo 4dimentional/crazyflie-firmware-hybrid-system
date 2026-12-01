@@ -17,3 +17,4 @@ packages = ["ha_extract"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: runs the whole pipeline twice on a renamed copy of the firmware (minutes)"]

@@ -14,8 +14,8 @@ D, A, V = "modeDisable", "modeAbs", "modeVelocity"
 def pid_modes():
     r = parse_file(PID)
     fn = next(c for c in function_definitions(r.tu) if c.spelling == "controllerPid")
-    a, _ = automaton_for(r.tu, fn)
-    ms = cm.ModeSearch(fn, a.domain.fields, a.domain.values, a.domain.member)
+    a, _ = automaton_for(r.tu, fn, fields="pattern")       # the earlier, name-based field list
+    ms = cm.ModeSearch(fn, a.domain.fields, a.domain.values, a.domain.paths, a.domain.member)
     ms.solve()
     return r, fn, a, ms, ms.reachable()
 
@@ -97,3 +97,14 @@ def test_automaton_restricted_to_reachable_modes(pid_modes):
     assert all(v in modes for q in a.product for v in q.vectors)
     assert len(a.product) < len(a0.product) * 100 and all(q.flow is not None for q in a.product)
     assert all(q.origins for q in a.product)
+
+
+def test_discovered_fields_reach_the_same_tuples(pid_modes):
+    """The fields discovered from the branches (discover.py) give the same reachable tuples as
+    the pattern-based list (formerly computed by every export run for 5_fields.txt)."""
+    r, fn, a, _, modes = pid_modes
+    found, _ = automaton_for(r.tu, fn)                     # discovered, nothing named
+    assert found.domain.fields == a.domain.fields
+    ms = cm.search_for(fn, found.domain)
+    ms.solve()
+    assert set(ms.reachable()) == set(modes) and len(modes) == 89

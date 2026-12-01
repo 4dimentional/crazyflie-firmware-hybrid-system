@@ -48,7 +48,7 @@ from typing import Iterator
 
 import clang.cindex as ci
 
-from ha_extract.ast_util import MacroIndex, children, source_text, strip, unary_op
+from ha_extract.ast_util import MacroIndex, children, member_path, source_text, strip, unary_op
 from ha_extract.cdg import F, FunctionGraphs, Node, T, UnsupportedConstruct, function_definitions
 from ha_extract.flow import Def, Flow, FlowBuilder
 from ha_extract.match import pattern_set
@@ -70,6 +70,22 @@ class ModeDomain:
     struct: ci.Cursor | None
     fields: list[str]
     values: dict[str, list[str]]         # field -> enum constants in declaration order
+    paths: list[tuple] = field(default_factory=list)   # per field: FIELD_DECL USRs (sp->mode.z -> mode, z)
+    access: list[str] = field(default_factory=list)    # per field: C access under its input (mode.z)
+    inputs: list[str] = field(default_factory=list)    # per field: the input parameter (discovered)
+    params: list[int] = field(default_factory=list)    # per field: that parameter's position
+    disc: object = field(default=None, compare=False, repr=False)   # discover.Discovery
+
+    def keys(self) -> list[tuple]:
+        """Per field: (parameter position, FIELD_DECL path), the key discovery uses."""
+        return list(zip(self.params, self.paths))
+
+    def c_paths(self) -> list[str]:
+        """C expressions of the fields (harness): from the declarations, or the pattern names."""
+        if self.inputs:
+            return [f"{n}->{a}" if a else n for n, a in zip(self.inputs, self.access)]
+        return [f"setpoint->{self.member}.{f}" if self.values[f][0] != "false" else f"setpoint->{f}"
+                for f in self.fields]
 
     @property
     def size(self) -> int:
@@ -89,25 +105,33 @@ class ModeDomain:
         return value[len(prefix):] or value
 
     def to_dict(self) -> dict:
-        return {"member": self.member, "fields": self.fields, "values": self.values, "size": self.size}
+        d = {"member": self.member, "fields": self.fields, "values": self.values, "size": self.size}
+        if self.inputs:
+            d = {"inputs": self.inputs, "access": self.access, **d}
+        return d
 
 
 def find_domain(roots: list[Instance]) -> ModeDomain:
     """Enum fields of the struct behind sp->mode, plus the boolean flags sp->flag that
-    mode predicates test (e.g. velocity_body, values false/true)."""
-    dom, flags = None, []
+    mode predicates test (e.g. velocity_body, values false/true). Each field also gets its
+    declaration path, taken from the member declarations clang resolved for the matched access."""
+    dom, flags = None, {}
     for root in roots:
         for inst in root.walk():
             if inst.pattern != "PModePred":
                 continue
-            if "flag" in inst.bindings and inst.bindings["flag"].text not in flags:
-                flags.append(inst.bindings["flag"].text)
+            if "flag" in inst.bindings:
+                b = inst.bindings["flag"]
+                mp = member_path(b.cursor) if b.cursor is not None else None
+                if b.text not in flags and mp is not None:
+                    flags[b.text] = mp[1]
             fld = inst.bindings.get("field")
             if dom is not None or fld is None or fld.cursor is None or fld.cursor.referenced is None:
                 continue
             struct = fld.cursor.referenced.semantic_parent
             base = strip(children(fld.cursor)[0])
-            fields, values = [], {}
+            prefix = member_path(fld.cursor)[1][:-1]          # the path to the mode struct
+            fields, values, paths = [], {}, []
             for f in struct.get_children():
                 if f.kind != K.FIELD_DECL:
                     continue
@@ -116,18 +140,34 @@ def find_domain(roots: list[Instance]) -> ModeDomain:
                     fields.append(f.spelling)
                     values[f.spelling] = [c.spelling for c in decl.get_children()
                                           if c.kind == K.ENUM_CONSTANT_DECL]
-            dom = ModeDomain(base.spelling, struct, fields, values)
+                    paths.append(prefix + (f.get_usr(),))
+            dom = ModeDomain(base.spelling, struct, fields, values, paths)
     dom = dom or ModeDomain("", None, [], {})
-    for f in flags:
+    for f, path in flags.items():
         dom.fields.append(f)
         dom.values[f] = ["false", "true"]
+        dom.paths.append(path)
     return dom
+
+
+def domain_from_discovery(disc) -> ModeDomain:
+    """The mode vector found by discover.Discovery: candidates in their derived order."""
+    from ha_extract.discover import labels_for
+    cands = disc.candidates()
+    labels = labels_for(cands)
+    return ModeDomain("", None, labels, {l: c.values for l, c in zip(labels, cands)},
+                      [c.leaf.path for c in cands], [c.leaf.access for c in cands],
+                      [c.name for c in cands], [c.param for c in cands], disc)
 
 
 # ---------------------------------------------------------------- mode predicates
 # ("==", field, const) | ("!=", field, const) | ("&&", a, b) | ("||", a, b) | ("!", a)
 def mode_pred(inst: Instance, dom: ModeDomain) -> tuple:
     b = inst.bindings
+    if dom.disc is not None and "cond" in b:              # the condition as discovery resolved it
+        from ha_extract.discover import to_pred
+        t = dom.disc.mode_tree(b["cond"].cursor, {k: i for i, k in enumerate(dom.keys())})
+        return to_pred(t, dict(zip(dom.keys(), dom.fields)), dom.values)
     if "flag" in b:
         return ("flag", b["flag"].text)
     if "field" in b:
@@ -443,6 +483,8 @@ class Automaton:
 
 def _is_mode_change_event(g: ci.Cursor | None, dom: ModeDomain) -> bool:
     """`if (f(sp))` where f compares sp->mode with a static copy of the previous mode."""
+    if dom.disc is not None:
+        return g is not None and dom.disc.mode_change(g, {k: i for i, k in enumerate(dom.keys())}) is None
     if g is None or dom.struct is None:
         return False
     g = strip(g)
@@ -469,14 +511,20 @@ def guard_arm_text(d: Decision, i: int) -> str:
 
 
 def _sub_domain(dom: ModeDomain, fields: list[str]) -> ModeDomain:
-    return ModeDomain(dom.member, dom.struct, fields, {f: dom.values[f] for f in fields})
+    idx = [dom.fields.index(f) for f in fields]
+    return ModeDomain(dom.member, dom.struct, fields, {f: dom.values[f] for f in fields},
+                      [dom.paths[i] for i in idx], [dom.access[i] for i in idx] if dom.access else [],
+                      [dom.inputs[i] for i in idx] if dom.inputs else [],
+                      [dom.params[i] for i in idx] if dom.params else [], dom.disc)
 
 
-def _callee_roots(fn: ci.Cursor, index, skip: set[str], sp_type: str | None) -> list[tuple]:
+def _callee_roots(fn: ci.Cursor, index, skip: set[str], sp_type: str | None,
+                  patterns=None) -> list[tuple]:
     """Functions with effects reachable from `fn` (any file), matched with the controller
     patterns. Returns (definition, graphs, macros, roots) for each; roots whose `sp` is not a
     setpoint pointer of the entry function's type are dropped."""
     from ha_extract.patterns_controller import CONTROLLER_PATTERNS
+    patterns = patterns or CONTROLLER_PATTERNS
     out, seen, todo = [], {fn.get_usr()}, [fn]
     while todo:
         f = todo.pop(0)
@@ -494,7 +542,7 @@ def _callee_roots(fn: ci.Cursor, index, skip: set[str], sp_type: str | None) -> 
                 continue
             mc = index.macros(d.translation_unit)
             roots = []
-            for r in match_function(gc, mc, CONTROLLER_PATTERNS):
+            for r in match_function(gc, mc, patterns):
                 sp = (r.globals or {}).get("sp")
                 if sp is not None and sp.cursor is not None and sp.cursor.referenced is not None:
                     t = sp.cursor.referenced.type.get_canonical().spelling
@@ -514,7 +562,8 @@ def _sp_type(roots: list[Instance]) -> str | None:
 
 
 def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex,
-                    split: str = "reset", index=None, modes: dict | None = None) -> Automaton:
+                    split: str = "reset", index=None, modes: dict | None = None,
+                    disc=None, patterns=None) -> Automaton:
     """modes: mode vector -> origins (commander.commander_modes); only these vectors are
     considered and every resulting flat location gets its own flow."""
     notes: list[str] = []
@@ -528,11 +577,11 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
                  and strip(inst.bindings["g"].cursor).kind == K.CALL_EXPR}
 
     # called functions (other files included) and their pattern instances
-    callees = _callee_roots(g.fn, index, event_fns, _sp_type(roots)) if index is not None else []
+    callees = _callee_roots(g.fn, index, event_fns, _sp_type(roots), patterns) if index is not None else []
     graphs = [g] + [gc for _, gc, _, _ in callees]
     all_roots = roots + [r for _, _, _, rs in callees for r in rs]
 
-    dom = find_domain(all_roots)
+    dom = domain_from_discovery(disc) if disc is not None else find_domain(all_roots)
     decisions = _Builder(dom, macros, split, main).collect(roots)
     for _, _, mc, rs in callees:
         decisions += _Builder(dom, mc, split, main).collect(rs)
@@ -779,12 +828,33 @@ def _split_override(p: str, pair: list[Component], value_at) -> bool:
     return False
 
 
+def discovered_patterns(disc):
+    """Controller patterns whose mode branches are the conditions discovery resolved to
+    predicates over the discovered fields."""
+    from ha_extract.patterns_controller import controller_patterns
+    slots = {c.key: i for i, c in enumerate(disc.candidates())}
+    return controller_patterns(lambda c: disc.mode_tree(c, slots) is not None)
+
+
+FIELD_SOURCES = ("discover", "pattern")
+
+
 def automaton_for(tu: ci.TranslationUnit, fn: ci.Cursor, split: str = "reset",
-                  patterns: str = "controller", modes: dict | None = None) -> tuple[Automaton, list[Instance]]:
+                  patterns: str = "controller", modes: dict | None = None,
+                  fields: str = "discover") -> tuple[Automaton, list[Instance]]:
+    """fields: 'discover' finds the mode fields from the branches (discover.Discovery);
+    'pattern' chooses them with the name-based patterns (the earlier method)."""
+    assert fields in FIELD_SOURCES
     macros = MacroIndex(tu)
     g = FunctionGraphs(fn)
-    roots = match_function(g, macros, pattern_set(patterns))
-    a = build_automaton(g, roots, macros, split, modes=modes)
+    disc = pset = None
+    if fields == "discover" and patterns == "controller":
+        from ha_extract.discover import Discovery
+        disc = Discovery(fn)
+        pset = discovered_patterns(disc)
+    roots = match_function(g, macros, pset or pattern_set(patterns))
+    a = build_automaton(g, roots, macros, split, index=disc.index if disc else None, modes=modes,
+                        disc=disc, patterns=pset)
     a.reachable = modes is not None
     return a, roots
 
@@ -809,7 +879,9 @@ def report(a: Automaton, width: int = 160) -> str:
            f"   (synchronous parallel composition; one function call = one step)"]
     if dom.fields:
         vals = list(dict.fromkeys(dom.short(x) for f in dom.fields for x in dom.values[f]))
-        out.append(f"mode vector   v = sp->{dom.member}.({', '.join(dom.fields)}) ∈ "
+        what = (f"({', '.join(dom.c_paths())})" if dom.inputs
+                else f"sp->{dom.member}.({', '.join(dom.fields)})")
+        out.append(f"mode vector   v = {what} ∈ "
                    f"{{{', '.join(vals)}}}^{len(dom.fields)}  ({dom.size} vectors, all considered)")
     if a.timing:
         out.append("rates         " + ", ".join(f"L{t['line']} {t['rate']} ({t['form']})" for t in a.timing)
