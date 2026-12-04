@@ -448,3 +448,40 @@ class Lpf2p:
         y = d0 * c["b0"] + self.d1 * c["b1"] + self.d2 * c["b2"]
         self.d2, self.d1 = self.d1, d0
         return y
+
+
+# ---------------------------------------------------------------- linear actuator (for reach)
+def legacy_mixer(b: FirmwareBuild) -> list[list[float]]:
+    """Per-motor command (before compensation) = M @ (thrust, roll, pitch, yaw), measured by
+    calling the firmware's powerDistributionLegacy. Even roll/pitch inputs keep its
+    `int16_t r = roll / 2.0f` exact, so the coefficients are exact."""
+    base = (30000.0, 0.0, 0.0, 0.0, 4.2)
+    rows = [base] + [tuple(base[j] + (1000.0 if j == i else 0.0) for j in range(4)) + (4.2,)
+                     for i in range(4)]
+    out = [r["uncapped"] for r in actuator_reference(b, rows)]
+    return [[(out[j + 1][i] - out[0][i]) / 1000.0 for j in range(4)] for i in range(4)]
+
+
+def linear_actuator(p: Plant) -> dict:
+    """The actuator chain as one linear map for reachability: findeoms inputs u = G @ (thrust,
+    roll, pitch, yaw). Battery compensation inverts the measured thrust curve, so a motor's force
+    is command / 65535 * THRUST_MAX exactly while the command c of every motor satisfies
+    lo <= c <= hi: lo = THRUST_MIN / THRUST_MAX * 65535 (below it compensation gives 0) and
+    hi = curve(vbat) / THRUST_MAX * 65535 (above it the compensated PWM is capped). The integer
+    truncations of the chain (int16 halving, int32 and uint16 stores) are left out: a static
+    approximation within one PWM count."""
+    K = p.constants
+    Mx = sp.Matrix(legacy_mixer(p.build))
+    scale = K["THRUST_MAX"] / K["UINT16_MAX"]
+    W = sp.Matrix(p.wrench_matrix())
+    wrench = W * (scale * Mx)                              # (thrust, tx, ty, tz) per register
+    w = sp.symbols("w1:5", real=True)
+    to_u = sp.Matrix([[sp.diff(ui, w[k]) for k in range(4)] for ui in rigid_body_inputs(w)])
+    G = (to_u * wrench).tolist()
+    big = max(abs(float(x)) for r in G for x in r)
+    G = [[float(x) if abs(float(x)) > 1e-12 * big else 0.0 for x in r] for r in G]   # inverse's rounding
+    v = p.vbat
+    curve = sum(K[f"VMOTOR2THRUST{i}"] * v ** i for i in range(4))
+    return {"G": G, "mixer": [[float(x) for x in r] for r in Mx.tolist()],
+            "lo": K["THRUST_MIN"] / K["THRUST_MAX"] * K["UINT16_MAX"],
+            "hi": curve / K["THRUST_MAX"] * K["UINT16_MAX"]}

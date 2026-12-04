@@ -41,20 +41,23 @@ class PlantSession:
         cfg = f"{name}_cfg"
         eng.workspace[cfg + "_K"] = plant.actuator_constants()
         eng.workspace[cfg + "_W"] = matlab.double(plant.wrench_matrix())
-        eng.eval(f"{cfg} = struct('K', {cfg}_K, 'W', {cfg}_W, 'cast', false, "
-                 f"'rhs', @{name}, 'win', @(w) {pl.matlab_wrench_to_inputs(plant)}, "
-                 f"'RelTol', 1e-10, 'AbsTol', 1e-12); clear {cfg}_K {cfg}_W; cf_plant_cfg({cfg});",
+        eng.workspace[cfg + "_G"] = matlab.double(pl.linear_actuator(plant)["G"])
+        eng.eval(f"{cfg} = struct('K', {cfg}_K, 'W', {cfg}_W, 'G', {cfg}_G, 'cast', false, "
+                 f"'linear', false, 'rhs', @{name}, 'win', @(w) {pl.matlab_wrench_to_inputs(plant)}, "
+                 f"'RelTol', 1e-10, 'AbsTol', 1e-12); clear {cfg}_K {cfg}_W {cfg}_G; cf_plant_cfg({cfg});",
                  nargout=0)
         return cls(eng, plant, name, cfg)
 
-    def set(self, rel_tol: float | None, cast: bool) -> None:
-        """ODE tolerances (AbsTol = RelTol / 100; None: ode45's defaults 1e-3 / 1e-6) and whether
-        the int16 cast of control_t's roll/pitch/yaw is applied before the mixer; also for the
-        hold flow of the CORA network."""
+    def set(self, rel_tol: float | None, cast: bool, linear: bool = False) -> None:
+        """ODE tolerances (AbsTol = RelTol / 100; None: ode45's defaults 1e-3 / 1e-6), whether
+        the int16 cast of control_t's roll/pitch/yaw is applied before the mixer, and whether the
+        actuator is the linear map of plant.linear_actuator instead of the firmware chain; also
+        for the hold flow of the CORA network."""
         rel, abs_ = tolerances(rel_tol)
+        tf = lambda b: "true" if b else "false"
         self.eng.eval(f"{self.cfg}.RelTol = {rel!r}; {self.cfg}.AbsTol = {abs_!r}; "
-                      f"{self.cfg}.cast = {'true' if cast else 'false'}; cf_plant_cfg({self.cfg});",
-                      nargout=0)
+                      f"{self.cfg}.cast = {tf(cast)}; {self.cfg}.linear = {tf(linear)}; "
+                      f"cf_plant_cfg({self.cfg});", nargout=0)
 
     def step(self, xp: list[float], regs: list[float], dt: float) -> list[float]:
         import matlab
@@ -85,7 +88,7 @@ def schedule(segments: list[tuple[float, dict]], n_calls: int, T: float) -> list
 
 def run_c(fn, files: list[str], index, memory: list[str], x0_memory: list[float],
           inputs: list[str], session: PlantSession, x0_plant: list[float], setpoints: list[dict],
-          T: float, rel_tol: float | None = 1e-10) -> list[dict]:
+          T: float, rel_tol: float | None = 1e-10, linear: bool = False) -> list[dict]:
     """The original C controller in the loop. Returns per call: physical time of the sample,
     the plant state latched for it, and the controller outputs after it."""
     from ha_extract.harness import Harness
@@ -94,7 +97,7 @@ def run_c(fn, files: list[str], index, memory: list[str], x0_memory: list[float]
     outputs = regs + ["control->controlMode"]
     run = Harness(fn, files, index).live(memory, inputs, outputs)
     run.start(x0_memory)
-    session.set(rel_tol, cast=False)                      # C's control_t is int16 already
+    session.set(rel_tol, cast=False, linear=linear)       # C's control_t is int16 already
     xp = session.step(list(x0_plant), [0.0] * len(regs), T / 2)
     filt = {u: pl.Lpf2p(c) for u, c in p.filters.items()}
     calls = []

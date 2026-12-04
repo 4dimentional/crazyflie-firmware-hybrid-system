@@ -332,7 +332,7 @@ def mode_numbers(ha: CoraHA) -> dict[str, dict[str, float]]:
 
 
 def simulate_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: list[dict],
-                         rel_tol: float | None = 1e-10, cast: bool = False) -> Trace:
+                         rel_tol: float | None = 1e-10, cast: bool = False, linear: bool = False) -> Trace:
     """CORA's simulate of the closed-loop automaton for len(setpoints) calls. setpoints[k] holds
     the exogenous inputs of call k+1 by C path (missing: 0). rel_tol: ode45 RelTol (AbsTol =
     rel_tol / 100; None: ode45's defaults, CORA's own setting). cast: apply control_t's int16 cast of roll/pitch/yaw before the mixer.
@@ -343,7 +343,7 @@ def simulate_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: 
     net, eng, p = ha.net, ha.eng, ha.var + "_"
     if net.plant is None:
         raise ValueError("not a closed-loop automaton (extract_controller(..., plant=...))")
-    session.set(rel_tol, cast)
+    session.set(rel_tol, cast, linear)
     N, P = len(setpoints), net.period
     x0 = list(net.x0)
     for x, v in zip(net.plant.states, x0_plant):
@@ -380,7 +380,7 @@ def simulate_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: 
 
 
 def c_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: list[dict],
-                  rel_tol: float | None = 1e-10) -> list[dict]:
+                  rel_tol: float | None = 1e-10, linear: bool = False) -> list[dict]:
     """The same loop with the original C controller (closed_loop.run_c): same plant, sensors,
     filters, actuator chain and sample/update times; memory starts at the automaton's x0."""
     from ha_extract.closed_loop import run_c
@@ -389,4 +389,4 @@ def c_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: list[di
     files = [ha.fn.location.file.name] + ha.lti.automaton.callee_files
     return run_c(ha.fn, files, ProjectIndex(ha.fn.translation_unit), net.memory,
                  [net.x0[net.col(m)] for m in net.memory], net.inputs, session, x0_plant, setpoints,
-                 net.T, rel_tol)
+                 net.T, rel_tol, linear)
