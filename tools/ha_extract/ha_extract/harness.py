@@ -206,3 +206,44 @@ class Harness:
             n = len(outputs)
             return [vals[i * n:(i + 1) * n] for i in range(len(steps))]
         return run
+
+    def live(self, states: list[str], inputs: list[str], outputs: list[str]) -> "LiveRunner":
+        """The tracer's program run one call at a time, for closed loops: Init, the state
+        variables set once, then each call(step, input values) runs the entry function once
+        and returns the values of `outputs` after it."""
+        decls = "".join(f"  static {p.type} v_{p.name};\n" for p in self.params if p.pointer)
+        call = ", ".join(f"&v_{p.name}" if p.pointer else "step" for p in self.params)
+        rd = lambda lv: f"  {{ double t; if (scanf(\"%lf\", &t) != 1) return 1; {lv} = t; }}\n"
+        body = (
+            "int main(void) {\n" + decls +
+            (f"  {self.init}();\n" if self.init else "") +
+            "".join(rd(self.c_lvalue(s)) for s in states) +
+            "  long step;\n"
+            "  while (scanf(\"%ld\", &step) == 1) {\n" +
+            "".join("  " + rd(self.c_lvalue(u)) for u in inputs) +
+            f"    {self.fn.spelling}({call});\n" +
+            "".join(f'    printf("%.17g\\n", (double)({self.c_lvalue(o)}));\n' for o in outputs) +
+            "    fflush(stdout);\n  }\n  return 0;\n}\n")
+        return LiveRunner(self._build(body, "live"), len(outputs))
+
+
+class LiveRunner:
+    def __init__(self, exe: Path, n_out: int):
+        self.exe, self.n_out, self.proc = exe, n_out, None
+
+    def start(self, x0: list[float]) -> None:
+        self.close()
+        self.proc = subprocess.Popen([str(self.exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     text=True, bufsize=1)
+        self.proc.stdin.write(" ".join(repr(float(x)) for x in x0) + "\n")
+
+    def call(self, step: int, values: list[float]) -> list[float]:
+        self.proc.stdin.write(" ".join([str(int(step)), *(repr(float(x)) for x in values)]) + "\n")
+        self.proc.stdin.flush()
+        return [float(self.proc.stdout.readline()) for _ in range(self.n_out)]
+
+    def close(self) -> None:
+        if self.proc is not None:
+            self.proc.stdin.close()
+            self.proc.wait(timeout=10)
+            self.proc = None

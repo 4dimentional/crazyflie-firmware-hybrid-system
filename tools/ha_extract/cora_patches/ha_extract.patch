@@ -1,0 +1,48 @@
+# Local patches to CORA (TUMcps/CORA) used by ha_extract
+# Base commit: 904a4442e68b1dc149a34e917dd63a7d3fb49a3a (v2026.1.0 checkout at ~/tools/CORA)
+# Apply: git -C ~/tools/CORA apply <this file>   (CRLF files: the patch keeps their \r\n)
+#  1. hybridAutomaton/derivatives.m: loop over locIdx only (upstream loops over every location)
+#  2. location/simulate.m: optional params.RelTol / params.AbsTol passed to ode45 (default unchanged)
+diff --git a/hybridDynamics/@hybridAutomaton/derivatives.m b/hybridDynamics/@hybridAutomaton/derivatives.m
+index fcfbdb7..97f23d4 100644
+--- a/hybridDynamics/@hybridAutomaton/derivatives.m
++++ b/hybridDynamics/@hybridAutomaton/derivatives.m
+@@ -44,7 +44,7 @@ inputArgsCheck({{HA,'att','hybridAutomaton','scalar'};...
+                 {fname,'att','char'}});
+ 
+ % loop over all locations
+-for i=1:numel(HA.location)
++for i=locIdx
+     % make a new folder for each location (note: we do not use the name of
+     % the location since there may be duplicates)
+     HA.location(i) = derivatives(HA.location(i),...
+diff --git a/hybridDynamics/@location/simulate.m b/hybridDynamics/@location/simulate.m
+index f933d2f..8b11e8d 100644
+--- a/hybridDynamics/@location/simulate.m
++++ b/hybridDynamics/@location/simulate.m
+@@ -39,6 +39,16 @@ function [t,x,nextloc,xJump] = simulate(loc,params)
+ currentLoc = params.loc;
+ params = rmfield(params,'loc');
+ 
++% local patch (ha_extract): optional ODE tolerances params.RelTol / params.AbsTol;
++% removed from params here, so contDynamics/simulate sees the same params as before
++odeTol = {};
++for odeTolName = {'RelTol','AbsTol'}
++    if isfield(params,odeTolName{1})
++        odeTol = [odeTol, odeTolName(1), {params.(odeTolName{1})}];
++        params = rmfield(params,odeTolName{1});
++    end
++end
++
+ if size(params.x0,2) > size(params.x0,1)
+     params.x0 = params.x0';
+ end
+@@ -57,7 +67,7 @@ end
+ % define event function from halfspace inequalities
+ fun = eventFcn(loc);
+ eventOptions = odeset('Events',fun);
+-options = odeset(eventOptions);
++options = odeset(eventOptions,odeTol{:});
+ 
+ % simulate continuous dynamics
+ [t,x,index] = simulate(loc.contDynamics,params,options);

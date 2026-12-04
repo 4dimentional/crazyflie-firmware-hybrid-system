@@ -79,9 +79,11 @@ def _mode_values(fn, a, res) -> dict[str, dict[str, float]]:
     return out
 
 
-def extract_controller(file: str, entry: str, input_arg: str | None = None, checks: int = 40) -> CoraHA:
+def extract_controller(file: str, entry: str, input_arg: str | None = None, checks: int = 40,
+                       plant=None) -> CoraHA:
     """Parse `file`, extract `entry` and build its CORA hybrid automaton. `input_arg`, if given,
-    must be one of the input parameters the analysis derives from the code."""
+    must be one of the input parameters the analysis derives from the code. With a plant
+    (plant.Plant) the automaton is the closed loop: see simulate_closed_loop."""
     r = parse_file(file)
     fn = next((c for c in function_definitions(r.tu) if c.spelling == entry), None)
     if fn is None:
@@ -100,7 +102,10 @@ def extract_controller(file: str, entry: str, input_arg: str | None = None, chec
     bad = [c for c in res.checks if not c.ok]
     if bad:
         raise lti.Unsupported(f"per-call models that disagree with the C code: {bad}")
-    net = cora.network(res, _mode_values(fn, a, res))
+    net = cora.network(res, _mode_values(fn, a, res), plant=plant)
+    if plant is not None:
+        from ha_extract.closed_loop import PlantSession
+        PlantSession.open(cora.engine(), plant)           # the flow functions read its parameters
     var = cora.CoraBuilder(cora.engine()).build(net)
     return CoraHA(cora.engine(), var, net,
                   {"file": file, "entry": entry, "input_parameters": derived,
@@ -318,3 +323,70 @@ def to_dot(ha: CoraHA, max_locations: int = 60) -> str:
         lines.append(f'  {ids[a]} -> {ids[b]} [label="{text}"];')
     lines.append("}")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- closed loop
+def mode_numbers(ha: CoraHA) -> dict[str, dict[str, float]]:
+    """Mode field c-path -> {value name: the number the C code uses}."""
+    return _mode_values(ha.fn, ha.lti.automaton, ha.lti)
+
+
+def simulate_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: list[dict],
+                         rel_tol: float | None = 1e-10, cast: bool = False) -> Trace:
+    """CORA's simulate of the closed-loop automaton for len(setpoints) calls. setpoints[k] holds
+    the exogenous inputs of call k+1 by C path (missing: 0). rel_tol: ode45 RelTol (AbsTol =
+    rel_tol / 100; None: ode45's defaults, CORA's own setting). cast: apply control_t's int16 cast of roll/pitch/yaw before the mixer.
+    Each call's entry: physical time of its sensor sample, the hold location after it, the plant
+    state latched for it and the controller registers after it."""
+    import matlab
+    from ha_extract.closed_loop import tolerances
+    net, eng, p = ha.net, ha.eng, ha.var + "_"
+    if net.plant is None:
+        raise ValueError("not a closed-loop automaton (extract_controller(..., plant=...))")
+    session.set(rel_tol, cast)
+    N, P = len(setpoints), net.period
+    x0 = list(net.x0)
+    for x, v in zip(net.plant.states, x0_plant):
+        x0[net.col(f"plant.{x}")] = float(v)
+    U = [[float(sp_k.get(u, 0.0)) for sp_k in setpoints] for u in net.exo]
+    eng.workspace[p + "x0"] = cora.col(x0)
+    eng.workspace[p + "u"] = cora.mat(U, N)
+    eng.workspace[p + "hm"] = matlab.double([1.0 if kd == "hold" else 0.0 for _, kd in net.locs])
+    eng.workspace[p + "rows"] = matlab.double([float(net.col(x) + 1) for x in net.memory + net.outputs])
+    out, err = io.StringIO(), io.StringIO()
+    tol = "" if rel_tol is None else \
+        ", 'RelTol', {!r}, 'AbsTol', {!r}".format(*tolerances(rel_tol))   # None: ode45's defaults
+    eng.eval(f"{p}pr = struct('x0', {p}x0, 'startLoc', {net.start + 1}, 'finalLoc', 0, 'tStart', 0, "
+             f"'tFinal', {N * P!r}, 'u', {p}u{tol});", nargout=0, stdout=out, stderr=err)
+    eng.eval(f"[{p}t, {p}x, {p}l] = simulate({ha.var}, {p}pr);", nargout=0, stdout=out, stderr=err)
+    eng.eval(_EXTRACT.format(p=p), nargout=0, stdout=out, stderr=err)
+    Xa, ta, la = eng.workspace[p + "Xa"], eng.workspace[p + "ta"], eng.workspace[p + "la"]
+    ta = [ta] if isinstance(ta, float) else list(ta[0])
+    la = [la] if isinstance(la, float) else list(la[0])
+    cols = [list(r) for r in Xa] if ta else []
+    pc = [net.col(f"plant.{x}") for x in net.plant.states]
+    regs = list(net.plant.registers) + [r for r in net.memory + net.outputs if r == "control->controlMode"]
+    calls = []
+    for k in range(len(ta)):
+        calls.append({"k": k + 1, "t": net.T / 2 + k * net.T, "cora_time": ta[k],
+                      "location": net.locs[int(la[k]) - 1][0],
+                      "plant": [cols[i][k] for i in pc],
+                      "regs": {r: cols[net.col(r)][k] for r in regs}})
+    for v in ("t", "x", "l", "Xa", "ta", "la", "isH", "idx", "seg", "cols", "v", "s"):
+        eng.eval(f"clear {p}{v}", nargout=0)
+    log = "\n".join(l for l in (out.getvalue() + err.getvalue()).splitlines()   # the RelTol/AbsTol
+                     if "Redundant params" not in l and "show full call stack" not in l)  # warning
+    return Trace(list(net.names), calls, net.T / 2, float(eng.workspace[p + "hc"]), log)
+
+
+def c_closed_loop(ha: CoraHA, session, x0_plant: list[float], setpoints: list[dict],
+                  rel_tol: float | None = 1e-10) -> list[dict]:
+    """The same loop with the original C controller (closed_loop.run_c): same plant, sensors,
+    filters, actuator chain and sample/update times; memory starts at the automaton's x0."""
+    from ha_extract.closed_loop import run_c
+    from ha_extract.project import ProjectIndex
+    net = ha.net
+    files = [ha.fn.location.file.name] + ha.lti.automaton.callee_files
+    return run_c(ha.fn, files, ProjectIndex(ha.fn.translation_unit), net.memory,
+                 [net.x0[net.col(m)] for m in net.memory], net.inputs, session, x0_plant, setpoints,
+                 net.T, rel_tol)

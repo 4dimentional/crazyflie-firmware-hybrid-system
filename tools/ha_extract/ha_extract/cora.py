@@ -32,6 +32,7 @@ polytopes are closed); on a shared boundary CORA takes the first transition.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -82,6 +83,17 @@ class Net:
     x0: list[float]
     hold: dict[str, int]                   # flat location -> its hold location
     notes: list[str] = field(default_factory=list)
+    # closed loop (network(..., plant=...)); None / empty in the open-loop network
+    plant: object = None                   # plant.Plant
+    exo: list[str] = field(default_factory=list)      # exogenous inputs: CORA input channels
+    chan: dict[str, sp.Expr] = field(default_factory=dict)  # z[...] -> its value in the sample step
+    D: float = 0.0                         # fixed length of a call's chain (logical time)
+    scale: float = 0.0                     # inputs are read as z / scale
+
+    @property
+    def period(self) -> float:
+        """CORA time per call: T of plant time, plus the chain in the closed loop."""
+        return self.T + self.D
 
     @property
     def n(self) -> int:
@@ -89,15 +101,18 @@ class Net:
 
     @property
     def channels(self) -> list[str]:
-        return self.inputs + list(self.features)
+        """CORA input channels: the C inputs and feature terms (open loop), the exogenous
+        inputs (closed loop)."""
+        return self.exo if self.plant is not None else self.inputs + list(self.features)
 
     def col(self, name: str) -> int:
         return self.names.index(name)
 
 
 class _Builder:
-    def __init__(self, res: LTIResult, mode_values: dict[str, dict[str, float]]):
+    def __init__(self, res: LTIResult, mode_values: dict[str, dict[str, float]], plant=None):
         self.res, self.a = res, res.automaton
+        self.plant = plant
         a = self.a
         if "RATE_MAIN_LOOP" not in res.values:
             raise Unsupported("no RATE_MAIN_LOOP: the call period is unknown")
@@ -253,14 +268,25 @@ class _Builder:
                         | {str(s) for e in self.features for s in e.free_symbols})   # read by a channel
         feats = {str(w): e for e, w in self.features.items()}
         ev_fields = self.event[0] if self.event else []
-        names = (mem + outs + [f"prev[{f}]" for f in ev_fields] + [f"s[{k}]" for k in range(K)]
-                 + ["phase"] + [f"z[{u}]" for u in inputs] + [f"z[{w}]" for w in feats] + ["c", "mu"])
+        plant = self.plant
+        pnames, fnames = [], []
+        if plant is not None:
+            missing = [r for r in plant.registers if r not in mem + outs]
+            if missing:
+                raise Unsupported(f"the plant reads outputs the network does not hold: {missing}")
+            pnames = [f"plant.{x}" for x in plant.states]
+            fnames = [f"lpf[{u}].{d}" for u in plant.filters if u in inputs for d in ("d1", "d2")]
+        names = (mem + outs + pnames + fnames + [f"prev[{f}]" for f in ev_fields]
+                 + [f"s[{k}]" for k in range(K)] + ["phase"] + [f"z[{u}]" for u in inputs]
+                 + [f"z[{w}]" for w in feats] + ["c", "mu"])
         col = {nm: i for i, nm in enumerate(names)}
         T = self.T
-        steps_max = K + 5
+        steps_max = K + 5 + (plant is not None)          # + the sample step
         delta = (T / 4) / (steps_max + 3)
-        held = {_sym(u): _sym(f"z[{u}]") / T for u in inputs}
-        held.update({w: _sym(f"z[{w}]") / T for w in map(_sym, feats)})
+        D = T / 4 if plant is not None else 0.0          # fixed chain length (closed loop)
+        scale = delta if plant is not None else T        # z = u * scale when the call reads it
+        held = {_sym(u): _sym(f"z[{u}]") / scale for u in inputs}
+        held.update({w: _sym(f"z[{w}]") / scale for w in map(_sym, feats)})
         cols = [_sym(nm) for nm in names]
         cidx = {s: i for i, s in enumerate(cols)}
 
@@ -316,7 +342,33 @@ class _Builder:
             if off:
                 tr.r[col[name]] = off
 
-        zin = lambda u: {col[f"z[{u}]"]: 1.0 / T}         # u_k = z/T at the call
+        zin = lambda u: {col[f"z[{u}]"]: 1.0 / scale}     # u_k = z/scale at the call
+
+        # closed loop: what each channel integrates in the sample step (plant frozen there)
+        chan, exo, filt_rows = {}, [], {}
+        if plant is not None:
+            psub = {sp.Symbol(x, real=True): _sym(f"plant.{x}") for x in plant.states}
+            value = {}
+            for u in inputs:
+                if u in plant.sensors:
+                    raw = plant.sensors[u].xreplace(psub)
+                    if u in plant.filters:                # lpf2pApply, d1/d2 before the call
+                        c_ = plant.filters[u]
+                        d1, d2 = _sym(f"lpf[{u}].d1"), _sym(f"lpf[{u}].d2")
+                        d0 = raw - c_["a1"] * d1 - c_["a2"] * d2
+                        value[u] = c_["b0"] * d0 + c_["b1"] * d1 + c_["b2"] * d2
+                        filt_rows[f"lpf[{u}].d1"] = d0
+                        filt_rows[f"lpf[{u}].d2"] = d1
+                    else:
+                        value[u] = raw
+                else:
+                    exo.append(u)
+                    value[u] = _sym(u)                    # a CORA input
+            for u in inputs:
+                chan[f"z[{u}]"] = value[u]
+            vsub = {_sym(u): value[u] for u in inputs}
+            for w, e in feats.items():
+                chan[f"z[{w}]"] = sp.sympify(e).xreplace(vsub)
 
         # locations
         locs: list[tuple[str, str]] = []
@@ -327,25 +379,38 @@ class _Builder:
             return len(locs) - 1
 
         hold = {qid: loc(f"H:{qid}", "hold") for _, qids in groups.items() for qid in qids}
+        smp = {t: loc(f"S:{t}", "sample") for t in uniq} if plant is not None else {}
         mc = {t: loc(f"MC:{t}", "step") for t in uniq} if self.event else {}
         rs = {t: loc(f"R:{t}", "step") for t in uniq} if self.event else {}
         dm = {t: loc(f"DM:{t}", "step") for t in uniq}
         e0 = {}
         for (gk, t), (vecs, steps, finals) in chains.items():
-            e0[(gk, t)] = [loc(f"E:g{gk}:{t}:{k}", "step") for k in range(len(steps) + 1)]
+            e0[(gk, t)] = [loc(f"E:g{gk}:{t}:{k}", "last" if plant is not None and k == len(steps)
+                               else "step") for k in range(len(steps) + 1)]
 
         mu_reset = lambda tr: setrow(tr, "mu", {})
         # hold -> phase pattern
         L = len(self.phases)
+        after_call = lambda t: mc[t] if self.event else dm[t]
         for qid, h in hold.items():
             for j, t in enumerate(self.phases):
-                tr = Tr(h, mc[t.name] if self.event else dm[t.name], f"call, phase {j}: {t.name}")
+                tr = Tr(h, smp[t.name] if plant is not None else after_call(t.name),
+                        f"call, phase {j}: {t.name}")
                 at(tr, "c", T)
                 near(tr, {col["phase"]: 1.0}, float(j))
                 setrow(tr, "phase", {}, float((j + 1) % L))
                 setrow(tr, "c", {})
                 mu_reset(tr)
                 trans.append(tr)
+        # closed loop: the sample step latched the sensors into z; the filters advance
+        for t, sl in smp.items():
+            tr = Tr(sl, after_call(t), "sensors latched")
+            at(tr, "mu", delta)
+            for nm, e in filt_rows.items():
+                row, off = aff(e, f"filter {nm}")
+                setrow(tr, nm, row, off)
+            mu_reset(tr)
+            trans.append(tr)
         # mode-change check and reset
         if self.event:
             fields, _ = self.event
@@ -399,7 +464,11 @@ class _Builder:
             for qid, region, rows, lin in finals:
                 for part in conj(region):
                     tr = Tr(es[-1], hold[qid], f"update {qid} {t}")
-                    at(tr, "mu", delta)
+                    if plant is not None:                  # fixed chain length; the hold
+                        at(tr, "c", D)                     # starts with c = 0: T of plant time
+                        setrow(tr, "c", {})
+                    else:
+                        at(tr, "mu", delta)
                     guard(tr, part, f"region of {qid}")
                     for p in mem + outs:
                         if p in rows:
@@ -418,14 +487,17 @@ class _Builder:
         for p in mem:
             x0[col[p]] = float(self.res.values.get(p, 0.0))
         x0[col["phase"]] = 1.0 % L                          # the first call is step 1
-        x0[col["c"]] = T / 4
+        x0[col["c"]] = T / 2 if plant is not None else T / 4
         start = hold.get(a.base, next(iter(hold.values())))
         return Net(names, mem, outs, list(self.modes), inputs, feats, T, delta, pats, locs, trans,
-                   start, x0, hold, self.notes)
+                   start, x0, hold, self.notes, plant, exo, chan, D, scale)
 
 
-def network(res: LTIResult, mode_values: dict[str, dict[str, float]]) -> Net:
-    return _Builder(res, mode_values).build()
+def network(res: LTIResult, mode_values: dict[str, dict[str, float]], plant=None) -> Net:
+    """The CORA network of the per-call models. With a plant (plant.Plant) the loop is closed:
+    the plant's states flow in the hold locations, the sensors are latched in a sample step
+    at each call, and the plant is frozen during the call's chain (see the module docstring)."""
+    return _Builder(res, mode_values, plant).build()
 
 
 # ---------------------------------------------------------------- CORA objects (MATLAB)
@@ -456,9 +528,10 @@ def col(v):
 
 _BUILD = r"""
 n = {p}n; m = {p}m;
-{p}sys = linearSys(sparse(n,n), sparse({p}Bi, {p}Bj, 1, n, m), full(sparse({p}Ci, 1, 1, n, 1)));
 invH = polytope(full(sparse(1, {p}iC, 1, 1, n)), {p}T);
 invM = polytope(full(sparse(1, {p}iMu, 1, 1, n)), {p}d);
+invD = polytope(full(sparse(1, {p}iC, 1, 1, n)), {p}D);
+{flows}
 ntr = size({p}TR, 1);
 for k = 1:ntr
   s = {p}GAs(k):{p}GAe(k); A = full(sparse({p}GA(s,1), {p}GA(s,2), {p}GA(s,3), {p}GAn(k), n));
@@ -475,12 +548,49 @@ nl = numel({p}names);
 locs(nl) = location();
 for i = 1:nl
   idx = find({p}TR(:,1) == i);
-  if {p}kind(i) == 1, inv = invH; else, inv = invM; end
-  locs(i) = location({p}names{{i}}, inv, trs(idx), {p}sys);
+  locs(i) = location({p}names{{i}}, invL{{{p}kind(i)}}, trs(idx), sysL{{{p}kind(i)}});
 end
 {p}HA = hybridAutomaton(locs);
-clear trs locs invH invM A b Ae be g R c s idx k i n m ntr nl inv
+clear trs locs invH invM invD invL sysL A b Ae be g R c s idx k i n m ntr nl
 """
+# location kinds: 1 hold, 2 step, 3 sample, 4 last step (waits for c = D)
+_KIND = {"hold": 1, "step": 2, "sample": 3, "last": 4}
+_FLOWS_OPEN = r"""{p}sys = linearSys(sparse(n,n), sparse({p}Bi, {p}Bj, 1, n, m), full(sparse({p}Ci, 1, 1, n, 1)));
+sysL = {{{p}sys, {p}sys, {p}sys, {p}sys}}; invL = {{invH, invM, invM, invD}};"""
+_FLOWS_CLOSED = r"""sysZ = linearSys(sparse(n,n), sparse(n,m), full(sparse({p}Ci, 1, 1, n, 1)));
+sysH = nonlinearSys('hold', @{hold}, n, m);
+sysS = nonlinearSys('sample', @{sample}, n, m);
+sysL = {{sysH, sysZ, sysS, sysZ}}; invL = {{invH, invM, invM, invD}};"""
+
+
+def flow_functions(net: Net, directory: Path) -> tuple[str, str]:
+    """MATLAB flow functions of the closed loop (written to `directory`):
+    hold   the plant (findeoms through the actuator chain of the held outputs), c' = mu' = 1;
+    sample z' = the value each channel reads (sensors of the frozen plant, exogenous inputs)."""
+    from ha_extract.plant import _mcode
+    names = {_sym(nm): f"x({i + 1})" for i, nm in enumerate(net.names)}
+    names.update({_sym(u): f"u({j + 1})" for j, u in enumerate(net.exo)})
+    pc = [net.col(f"plant.{x}") + 1 for x in net.plant.states]
+    rc = [net.col(r) + 1 for r in net.plant.registers]
+    ic, imu = net.col("c") + 1, net.col("mu") + 1
+    hold = (f"function dx = NAME(x, u)\n% closed-loop hold flow (generated by ha_extract.cora)\n"
+            f"cfg = cf_plant_cfg();\ndx = zeros({net.n}, 1);\n"
+            f"f = cf_legacy_actuator(x({rc[0]}), x({rc[1]}), x({rc[2]}), x({rc[3]}), cfg.K, cfg.cast);\n"
+            f"dx({pc}) = cfg.rhs(x({pc}), cfg.win(cfg.W * f));\n"
+            f"dx({ic}) = 1; dx({imu}) = 1;\nend\n")
+    lines = [f"dx({net.col(z) + 1}) = {_mcode(e, names)};" for z, e in net.chan.items()]
+    sample = (f"function dx = NAME(x, u)\n% closed-loop sample flow (generated by ha_extract.cora)\n"
+              f"dx = zeros({net.n}, 1);\n" + "\n".join(lines) +
+              f"\ndx({ic}) = 1; dx({imu}) = 1;\nend\n")
+    out = []
+    directory.mkdir(parents=True, exist_ok=True)
+    for kind, text in (("hold", hold), ("sample", sample)):
+        name = f"cl_{kind}_" + hashlib.sha1(text.encode()).hexdigest()[:10]
+        f = directory / f"{name}.m"
+        if not f.exists():
+            f.write_text(text.replace("NAME", name))
+        out.append(name)
+    return out[0], out[1]
 
 
 class CoraBuilder:
@@ -500,13 +610,22 @@ class CoraBuilder:
     def build(self, net: Net) -> str:
         import matlab
         n, m = net.n, len(net.channels)
-        zc = [net.col(f"z[{u}]") + 1 for u in net.channels]
+        if net.plant is not None:
+            from ha_extract.closed_loop import M_DIR
+            hold, sample = flow_functions(net, M_DIR)
+            self.eng.addpath(str(M_DIR), nargout=0)
+            self.eng.eval("rehash;", nargout=0)
+            flows = _FLOWS_CLOSED.format(p=self.prefix, hold=hold, sample=sample)
+            zc = []
+        else:
+            flows = _FLOWS_OPEN.format(p=self.prefix)
+            zc = [net.col(f"z[{u}]") + 1 for u in net.channels]
         self._put("n", float(n)); self._put("m", float(m))
         self._put("Bi", matlab.double([float(i) for i in zc]))
         self._put("Bj", matlab.double([float(j + 1) for j in range(m)]))
         self._put("Ci", matlab.double([float(net.col("c") + 1), float(net.col("mu") + 1)]))
         self._put("iC", float(net.col("c") + 1)); self._put("iMu", float(net.col("mu") + 1))
-        self._put("T", net.T); self._put("d", net.delta)
+        self._put("T", net.T); self._put("d", net.delta); self._put("D", net.D if net.D else net.T)
         tables = {k: [] for k in ("GA", "GB", "EA", "EB", "RR", "RV", "RC")}
         ranges = {k: ([], []) for k in tables}
         counts = {"GAn": [], "EAn": []}
@@ -535,8 +654,8 @@ class CoraBuilder:
             self._put(k, matlab.double(v))
         self._put("TR", mat(TR, 2))
         self._put("names", [nm for nm, _ in net.locs])
-        self._put("kind", matlab.double([1.0 if kd == "hold" else 2.0 for _, kd in net.locs]))
-        self.eng.eval(_BUILD.format(p=self.prefix), nargout=0)
+        self._put("kind", matlab.double([float(_KIND[kd]) for _, kd in net.locs]))
+        self.eng.eval(_BUILD.format(p=self.prefix, flows=flows), nargout=0)
         for k in list(tables) + [k + s for k in tables for s in "se"] + list(counts) + ["TR", "kind"]:
             self.eng.eval(f"clear {self.prefix}{k}", nargout=0)
         return f"{self.prefix}HA"

@@ -4,3 +4,6 @@ _parse_stub/
 *.egg-info/
 
 out/_harness/
+out/_fwconfig/
+out/_plant/
+out/closed_loop/
