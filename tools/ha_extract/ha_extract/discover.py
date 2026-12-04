@@ -1021,6 +1021,21 @@ class Discovery:
         return trees[0]
 
 
+    def mode_change_fields(self, c: ci.Cursor, slots: dict) -> list | None:
+        """The mode-field keys compared by a mode-change condition (see mode_change), in byte
+        order; None if `c` is not one."""
+        if self.mode_change(c, slots) is not None:
+            return None
+        out = []
+        for t in self.trees_at(c):
+            call = next(x for x in walk(t) if x[0] == "call")
+            objs = [a[2] if a[0] == "un" and a[1] == "&" else a for a in call[2]]
+            st = next(o for o in objs if o[0] == "input" and o[2].get_canonical().kind == ci.TypeKind.RECORD)
+            for l in sorted(leaves(st[2], st[1]), key=lambda l: l.offset):
+                if (st[5], l.path) not in out:
+                    out.append((st[5], l.path))
+        return out
+
     def mode_change(self, c: ci.Cursor, slots: dict) -> str | None:
         """Is the condition at `c` a comparison of the whole mode-field struct with a copy kept
         from the previous step? Requires, from the code and clang's layout: a call (without a

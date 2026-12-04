@@ -17,4 +17,4 @@ packages = ["ha_extract"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: runs the whole pipeline twice on a renamed copy of the firmware (minutes)"]
+markers = ["slow: minutes: the pipeline on a renamed firmware copy; controllerPid as a CORA automaton"]

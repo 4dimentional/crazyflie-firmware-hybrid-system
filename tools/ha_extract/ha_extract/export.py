@@ -24,6 +24,8 @@ writes to tools/ha_extract/out/<file>/<function>/ (or -o DIR):
     6_lti.json / .txt         with --lti: x := A x + B u per location and tick (Park et al.
                               TACAS'17), checked against the compiled C; the automaton's
                               locations then carry these sampled-data dynamics
+    6_lti_matrices.txt        with --lti: the A, B, C, D of every location and tick (all
+                              saturations on their linear side), as labelled nonzero entries
     index.html                all SVGs on one page
 
 Open index.html in a browser (or the SVGs in VS Code) and zoom in.
@@ -302,8 +304,9 @@ def export_function(tu: ci.TranslationUnit, fn: ci.Cursor, out: Path, patterns: 
         from ha_extract import lti as lti_mod
         lti_res = lti_mod.build(tu, fn, trials, a=automaton)
         lti_mod.attach(lti_res)
-        (out / "6_lti.json").write_text(json.dumps(lti_mod.to_dict(lti_res), indent=1, ensure_ascii=False))
+        (out / "6_lti.json").write_text(lti_mod.dumps(lti_res))
         (out / "6_lti.txt").write_text(lti_mod.report(lti_res))
+        (out / "6_lti_matrices.txt").write_text(lti_mod.matrices_report(lti_res))
     if automaton is not None:
         files["5_automaton.dot"] = automaton_dot(automaton)
     svgs = []
@@ -332,7 +335,7 @@ img{{max-width:none}}</style>
 · Automaton report: <a href="5_automaton.txt">5_automaton.txt</a> · JSON: <a href="5_automaton.json">5_automaton.json</a>
 {'· Mode fields: <a href="5_fields.txt">5_fields.txt</a>' if disc is not None else ''}
 {'· Reachable modes: <a href="5_modes.txt">5_modes.txt</a>' if reach is not None else ''}
-{'· Linear dynamics: <a href="6_lti.txt">6_lti.txt</a> · JSON: <a href="6_lti.json">6_lti.json</a>' if lti_res else ''}</p>
+{'· Linear dynamics: <a href="6_lti.txt">6_lti.txt</a> · A,B,C,D: <a href="6_lti_matrices.txt">6_lti_matrices.txt</a> · JSON: <a href="6_lti.json">6_lti.json</a>' if lti_res else ''}</p>
 {sections}
 """)
     return out

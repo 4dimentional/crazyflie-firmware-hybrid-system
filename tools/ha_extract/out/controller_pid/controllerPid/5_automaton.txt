@@ -277,10 +277,15 @@ locations
         attitudeDesired.yaw@L87φ = attitudeDesired.yaw@L105   @ATTITUDE_RATE
   A1.2  quat==Abs
         Inv: yaw=Disable && quat=Abs   [1 local vectors]
-        dynamics: x := A x + B u + e at each tick (model q89, 86 states); rows that differ from the base: none; C check ATTITUDE_RATE match 40/40, ATTITUDE_RATE+POSITION_RATE match 40/40
-        setpoint_quat@L107 = mkquat(setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z, setpoint->attitudeQuatern...
-        rpy@L108 = quat2rpy(setpoint_quat@L107)   @ATTITUDE_RATE
-        attitudeDesired.yaw@L109 = degrees(rpy@L108.z)   @ATTITUDE_RATE
+        dynamics: x := A x + B u + e at each tick (model q89, 89 states); rows that differ from the base: none; C check ATTITUDE_RATE match 38/38, ATTITUDE_RATE+POSITION_RATE match 39/39
+        call@L107 = mkquat(setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z, setpoint->attitudeQuaternion.w)   ...
+        setpoint_quat.x@L107 = setpoint->attitudeQuaternion.x   @ATTITUDE_RATE
+        setpoint_quat.y@L107 = setpoint->attitudeQuaternion.y   @ATTITUDE_RATE
+        setpoint_quat.z@L107 = setpoint->attitudeQuaternion.z   @ATTITUDE_RATE
+        setpoint_quat.w@L107 = setpoint->attitudeQuaternion.w   @ATTITUDE_RATE
+        call@L108 = quat2rpy(setpoint_quat)   @ATTITUDE_RATE
+        rpy.z@L108 = (atan2f(2.0f * (setpoint_quat.w@L107 * setpoint_quat.z@L107 + setpoint_quat.x@L107 * setpoint_quat.y@L107), 1 - 2 * (fsqr(setpoint_quat....
+        attitudeDesired.yaw@L109 = degrees(rpy.z@L108)   @ATTITUDE_RATE
         attitudeDesired.yaw@L87φ = attitudeDesired.yaw@L109   @ATTITUDE_RATE
   A1.3  else
         Inv: yaw=Disable && quat=Disable   [1 local vectors]
@@ -324,8 +329,8 @@ locations
         this.pidZ.pid.deriv@pid:L97 = (((ite(!isfinite((((-(state->position.z - this.pidZ.pid.prevMeasured)) / this.pidZ.pid.dt) - this.pidZ.pid.dFilter.dela...
         this.pidZ.pid.deriv@pid:L99 = (-(state->position.z - this.pidZ.pid.prevMeasured)) / this.pidZ.pid.dt   @POSITION_RATE
         this.pidZ.pid.deriv@pid:L96? = ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.deriv@pid:L97, this.pidZ.pid.deriv@pid:L99)   @POSITION_RATE
-        this.pidZ.pid.dFilter.delay_element_1@pid:L96? = ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_1@filter:L99, this.pidZ.pid.dFi...
         this.pidZ.pid.dFilter.delay_element_2@pid:L96? = ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_2@filter:L98, this.pidZ.pid.dFi...
+        this.pidZ.pid.dFilter.delay_element_1@pid:L96? = ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_1@filter:L99, this.pidZ.pid.dFi...
         this.pidZ.pid.deriv@pid:L103 = 0   @POSITION_RATE
         this.pidZ.pid.deriv@pid:L102? = ite(isnan(pid->deriv), this.pidZ.pid.deriv@pid:L103, this.pidZ.pid.deriv@pid:L96?)   @POSITION_RATE
         this.pidZ.pid.outD@pid:L105 = this.pidZ.pid.kd * this.pidZ.pid.deriv@pid:L102?   @POSITION_RATE
@@ -485,8 +490,8 @@ locations
         this.pidY.pid.deriv@pid:L97 = (((ite(!isfinite((((-(state_body_y@position_controller_pid:L209 - this.pidY.pid.prevMeasured)) / this.pidY.pid.dt) - th...
         this.pidY.pid.deriv@pid:L99 = (-(state_body_y@position_controller_pid:L209 - this.pidY.pid.prevMeasured)) / this.pidY.pid.dt   @POSITION_RATE
         this.pidY.pid.deriv@pid:L96? = ite(this.pidY.pid.enableDFilter, this.pidY.pid.deriv@pid:L97, this.pidY.pid.deriv@pid:L99)   @POSITION_RATE
-        this.pidY.pid.dFilter.delay_element_2@pid:L96? = ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_2@filter:L98, this.pidY.pid.dFi...
         this.pidY.pid.dFilter.delay_element_1@pid:L96? = ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_1@filter:L99, this.pidY.pid.dFi...
+        this.pidY.pid.dFilter.delay_element_2@pid:L96? = ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_2@filter:L98, this.pidY.pid.dFi...
         this.pidY.pid.deriv@pid:L103 = 0   @POSITION_RATE
         this.pidY.pid.deriv@pid:L102? = ite(isnan(pid->deriv), this.pidY.pid.deriv@pid:L103, this.pidY.pid.deriv@pid:L96?)   @POSITION_RATE
         this.pidY.pid.outD@pid:L105 = this.pidY.pid.kd * this.pidY.pid.deriv@pid:L102?   @POSITION_RATE
@@ -573,7 +578,7 @@ locations
   A6.0  control -> thrust == 0
         Inv: control -> thrust == 0
         reset every step: controllerPidReinitialize(state)
-        dynamics: x := A x + B u + e at each tick (model q0, 89 states); rows that differ from the base: attitudeDesired.pitch, attitudeDesired.roll, attitudeDesired.yaw, control->thrust, pidPitch.integ, pidPitchRate.integ, pidPitchRate.prevMeasured, pidRoll.integ ...; C check ATTITUDE_RATE match 40/40, ATTITUDE_RATE+POSITION_RATE match 40/40
+        dynamics: x := A x + B u + e at each tick (model q0, 53 states); rows that differ from the base: attitudeDesired.pitch, attitudeDesired.roll, attitudeDesired.yaw, control->thrust, pidPitch.integ, pidPitchRate.integ, pidPitchRate.prevMeasured, pidRoll.integ ...; C check ATTITUDE_RATE match 40/40, ATTITUDE_RATE+POSITION_RATE match 40/40
         guard@L163 = control->thrust@L161 == 0
         control->thrust@L165 = 0
         control->roll@L166 = 0
@@ -616,11 +621,11 @@ locations
         this.pidX.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / posFiltCutoff))) + (tanf(M_PI_F / (POSITIO...
         this.pidX.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidX.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidX.pid.dFilter.a2@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.a2@filter:L83, this.pidX.pid.dFilter.a2)
         this.pidX.pid.dFilter.b0@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b0@filter:L79, this.pidX.pid.dFilter.b0)
         this.pidX.pid.dFilter.a1@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.a1@filter:L82, this.pidX.pid.dFilter.a1)
-        this.pidX.pid.dFilter.b2@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b2@filter:L81, this.pidX.pid.dFilter.b2)
         this.pidX.pid.dFilter.b1@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b1@filter:L80, this.pidX.pid.dFilter.b1)
+        this.pidX.pid.dFilter.a2@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.a2@filter:L83, this.pidX.pid.dFilter.a2)
+        this.pidX.pid.dFilter.b2@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b2@filter:L81, this.pidX.pid.dFilter.b2)
         this.pidX.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.delay_element_1@filter:L84, this.pi...
         this.pidX.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.delay_element_2@filter:L85, this.pi...
         this.pidY.pid.enableDFilter@pid:L206 = posFiltEnable
@@ -631,13 +636,13 @@ locations
         this.pidY.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / posFiltCutoff))) + (tanf(M_PI_F / (POSITIO...
         this.pidY.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidY.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidY.pid.dFilter.b0@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b0@filter:L79, this.pidY.pid.dFilter.b0)
-        this.pidY.pid.dFilter.b1@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b1@filter:L80, this.pidY.pid.dFilter.b1)
-        this.pidY.pid.dFilter.a1@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a1@filter:L82, this.pidY.pid.dFilter.a1)
-        this.pidY.pid.dFilter.a2@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a2@filter:L83, this.pidY.pid.dFilter.a2)
         this.pidY.pid.dFilter.b2@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b2@filter:L81, this.pidY.pid.dFilter.b2)
-        this.pidY.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_2@filter:L85, this.pi...
+        this.pidY.pid.dFilter.b1@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b1@filter:L80, this.pidY.pid.dFilter.b1)
+        this.pidY.pid.dFilter.b0@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b0@filter:L79, this.pidY.pid.dFilter.b0)
+        this.pidY.pid.dFilter.a2@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a2@filter:L83, this.pidY.pid.dFilter.a2)
+        this.pidY.pid.dFilter.a1@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a1@filter:L82, this.pidY.pid.dFilter.a1)
         this.pidY.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_1@filter:L84, this.pi...
+        this.pidY.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_2@filter:L85, this.pi...
         this.pidZ.pid.enableDFilter@pid:L206 = posZFiltEnable
         this.pidZ.pid.dFilter.b0@filter:L79 = (tanf(M_PI_F / (POSITION_RATE / posZFiltCutoff))) * (tanf(M_PI_F / (POSITION_RATE / posZFiltCutoff))) / (1.0f +...
         this.pidZ.pid.dFilter.b1@filter:L80 = 2.0f * this.pidZ.pid.dFilter.b0@filter:L79
@@ -646,13 +651,13 @@ locations
         this.pidZ.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / posZFiltCutoff))) + (tanf(M_PI_F / (POSITI...
         this.pidZ.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidZ.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidZ.pid.dFilter.b1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b1@filter:L80, this.pidZ.pid.dFilter.b1)
-        this.pidZ.pid.dFilter.b0@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b0@filter:L79, this.pidZ.pid.dFilter.b0)
-        this.pidZ.pid.dFilter.a1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a1@filter:L82, this.pidZ.pid.dFilter.a1)
-        this.pidZ.pid.dFilter.a2@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a2@filter:L83, this.pidZ.pid.dFilter.a2)
         this.pidZ.pid.dFilter.b2@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b2@filter:L81, this.pidZ.pid.dFilter.b2)
-        this.pidZ.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_1@filter:L84, this.pi...
+        this.pidZ.pid.dFilter.a2@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a2@filter:L83, this.pidZ.pid.dFilter.a2)
+        this.pidZ.pid.dFilter.b0@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b0@filter:L79, this.pidZ.pid.dFilter.b0)
+        this.pidZ.pid.dFilter.b1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b1@filter:L80, this.pidZ.pid.dFilter.b1)
+        this.pidZ.pid.dFilter.a1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a1@filter:L82, this.pidZ.pid.dFilter.a1)
         this.pidZ.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_2@filter:L85, this.pi...
+        this.pidZ.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_1@filter:L84, this.pi...
         this.pidVX.pid.enableDFilter@pid:L206 = velFiltEnable
         this.pidVX.pid.dFilter.b0@filter:L79 = (tanf(M_PI_F / (POSITION_RATE / velFiltCutoff))) * (tanf(M_PI_F / (POSITION_RATE / velFiltCutoff))) / (1.0f + ...
         this.pidVX.pid.dFilter.b1@filter:L80 = 2.0f * this.pidVX.pid.dFilter.b0@filter:L79
@@ -661,11 +666,11 @@ locations
         this.pidVX.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / velFiltCutoff))) + (tanf(M_PI_F / (POSITI...
         this.pidVX.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidVX.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidVX.pid.dFilter.b0@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b0@filter:L79, this.pidVX.pid.dFilter.b0)
-        this.pidVX.pid.dFilter.a1@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a1@filter:L82, this.pidVX.pid.dFilter.a1)
-        this.pidVX.pid.dFilter.b2@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b2@filter:L81, this.pidVX.pid.dFilter.b2)
         this.pidVX.pid.dFilter.a2@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a2@filter:L83, this.pidVX.pid.dFilter.a2)
+        this.pidVX.pid.dFilter.b2@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b2@filter:L81, this.pidVX.pid.dFilter.b2)
+        this.pidVX.pid.dFilter.b0@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b0@filter:L79, this.pidVX.pid.dFilter.b0)
         this.pidVX.pid.dFilter.b1@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b1@filter:L80, this.pidVX.pid.dFilter.b1)
+        this.pidVX.pid.dFilter.a1@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a1@filter:L82, this.pidVX.pid.dFilter.a1)
         this.pidVX.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.delay_element_2@filter:L85, this...
         this.pidVX.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.delay_element_1@filter:L84, this...
         this.pidVY.pid.enableDFilter@pid:L206 = velFiltEnable
@@ -676,11 +681,11 @@ locations
         this.pidVY.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / velFiltCutoff))) + (tanf(M_PI_F / (POSITI...
         this.pidVY.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidVY.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidVY.pid.dFilter.b0@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b0@filter:L79, this.pidVY.pid.dFilter.b0)
         this.pidVY.pid.dFilter.a1@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.a1@filter:L82, this.pidVY.pid.dFilter.a1)
-        this.pidVY.pid.dFilter.b2@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b2@filter:L81, this.pidVY.pid.dFilter.b2)
-        this.pidVY.pid.dFilter.a2@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.a2@filter:L83, this.pidVY.pid.dFilter.a2)
         this.pidVY.pid.dFilter.b1@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b1@filter:L80, this.pidVY.pid.dFilter.b1)
+        this.pidVY.pid.dFilter.b0@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b0@filter:L79, this.pidVY.pid.dFilter.b0)
+        this.pidVY.pid.dFilter.a2@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.a2@filter:L83, this.pidVY.pid.dFilter.a2)
+        this.pidVY.pid.dFilter.b2@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b2@filter:L81, this.pidVY.pid.dFilter.b2)
         this.pidVY.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.delay_element_2@filter:L85, this...
         this.pidVY.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.delay_element_1@filter:L84, this...
         this.pidVZ.pid.enableDFilter@pid:L206 = velZFiltEnable
@@ -691,11 +696,11 @@ locations
         this.pidVZ.pid.dFilter.a2@filter:L83 = (1.0f - 2.0f * cosf(M_PI_F / 4.0f) * (tanf(M_PI_F / (POSITION_RATE / velZFiltCutoff))) + (tanf(M_PI_F / (POSIT...
         this.pidVZ.pid.dFilter.delay_element_1@filter:L84 = 0.0f
         this.pidVZ.pid.dFilter.delay_element_2@filter:L85 = 0.0f
-        this.pidVZ.pid.dFilter.b2@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b2@filter:L81, this.pidVZ.pid.dFilter.b2)
+        this.pidVZ.pid.dFilter.a2@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.a2@filter:L83, this.pidVZ.pid.dFilter.a2)
         this.pidVZ.pid.dFilter.a1@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.a1@filter:L82, this.pidVZ.pid.dFilter.a1)
         this.pidVZ.pid.dFilter.b0@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b0@filter:L79, this.pidVZ.pid.dFilter.b0)
         this.pidVZ.pid.dFilter.b1@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b1@filter:L80, this.pidVZ.pid.dFilter.b1)
-        this.pidVZ.pid.dFilter.a2@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.a2@filter:L83, this.pidVZ.pid.dFilter.a2)
+        this.pidVZ.pid.dFilter.b2@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b2@filter:L81, this.pidVZ.pid.dFilter.b2)
         this.pidVZ.pid.dFilter.delay_element_1@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.delay_element_1@filter:L84, this...
         this.pidVZ.pid.dFilter.delay_element_2@pid:L207? = ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.delay_element_2@filter:L85, this...
         pidRoll.error@pid:L153 = 0
@@ -1014,11 +1019,11 @@ edges
          from: init > crtpCommanderRpytDecodeSetpoint  (+1 more)
   edges: a mode switch can go from any of these locations to any other whose Inv holds for the new vector; guard edges as in the automata above
 
-=== saturation automata: 31 (each chooses its side at every tick)
+=== saturation automata: 29 (each chooses its side at every tick)
   S1    if     if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)]
           true    when pidYaw.prevMeasured - state->attitude.yaw < -180  ->  pidYaw.prevMeasured - state->attitude.yaw + 360
           false   when pidYaw.prevMeasured - state->attitude.yaw >= -180  ->  pidYaw.prevMeasured - state->attitude.yaw
-          in 54 model(s)
+          in 65 model(s)
   S2    if     if[(actuatorThrust@position_controller_pid:L260 < this.thrustMin)]
           true    when 1000.0*sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105) + this.pidVZ.pid.outI@pid:L116) + this.pidVZ.pid.outFF@pid:…  ->  20000.0000000000
           false   when 1000.0*sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105) + this.pidVZ.pid.outI@pid:L116) + this.pidVZ.pid.outFF@pid:…  ->  1000.0*sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105)…
@@ -1026,145 +1031,137 @@ edges
   S3    if     if[(pidYaw.error@pid:L62 < -180)]
           true    when -state->attitude.yaw + wrap[attitudeDesired.yaw@L87φ] < -180  ->  -state->attitude.yaw + wrap[attitudeDesired.yaw@L87φ] + 360
           false   when -state->attitude.yaw + wrap[attitudeDesired.yaw@L87φ] >= -180  ->  -state->attitude.yaw + wrap[attitudeDesired.yaw@L87φ]
-          in 54 model(s)
-  S4    if     if[this.pidVZ.pid.enableDFilter]
-          true    when this.pidVZ.pid.enableDFilter  ->  this.pidVZ.pid.dFilter.b0*(-100.000002235174*state->velocity.z - this.pidVZ.pid…
-          false   when ~this.pidVZ.pid.enableDFilter  ->  -100.000002235174*state->velocity.z + 100.000002235174*this.pidVZ.pid.prevMeasu…
-          in 35 model(s)
-  S5    if     if[this.pidZ.pid.enableDFilter]
-          true    when this.pidZ.pid.enableDFilter  ->  this.pidZ.pid.dFilter.b0*(-100.000002235174*state->position.z - this.pidZ.pid.d…
-          false   when ~this.pidZ.pid.enableDFilter  ->  -100.000002235174*state->position.z + 100.000002235174*this.pidZ.pid.prevMeasur…
-          in 5 model(s)
-  S6    sat    sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)]
+          in 65 model(s)
+  S4    sat    sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)]
           low     when 1.0*sat[this.pidVX.pid.integ@pid:L108] + 25.0*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y*…  ->  -22.0000004768372
           linear  when (1.0*sat[this.pidVX.pid.integ@pid:L108] + 25.0*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y…  ->  1.0*sat[this.pidVX.pid.integ@pid:L108] + 25.0*setpoint->velocity.x*cos(0.017453…
           high    when 1.0*sat[this.pidVX.pid.integ@pid:L108] + 25.0*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y*…  ->  22.0000004768372
           in 15 model(s)
-  S7    sat    sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)]
+  S5    sat    sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)]
           low     when 1.0*sat[this.pidVY.pid.integ@pid:L108] - 25.0*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y*…  ->  -22.0000004768372
           linear  when (1.0*sat[this.pidVY.pid.integ@pid:L108] - 25.0*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y…  ->  1.0*sat[this.pidVY.pid.integ@pid:L108] - 25.0*setpoint->velocity.x*sin(0.017453…
           high    when 1.0*sat[this.pidVY.pid.integ@pid:L108] - 25.0*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 25.0*setpoint->velocity.y*…  ->  22.0000004768372
           in 15 model(s)
-  S8    sat    sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105) + this.pidVZ.pid.outI@pid:L116) + this.pidVZ.pid.outFF@pid:L119)]
+  S6    sat    sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105) + this.pidVZ.pid.outI@pid:L116) + this.pidVZ.pid.outFF@pid:L119)]
           low     when 15.0*sat[this.pidVZ.pid.integ@pid:L108] + 25.0*setpoint->velocity.z - 25.0*state->velocity.z < -32.7675  ->  -32.7675000000000
           linear  when (15.0*sat[this.pidVZ.pid.integ@pid:L108] + 25.0*setpoint->velocity.z - 25.0*state->velocity.z >= -32.7675) & (15.0*sat[this.pidVZ.pid.integ…  ->  15.0*sat[this.pidVZ.pid.integ@pid:L108] + 25.0*setpoint->velocity.z - 25.0*stat…
           high    when 15.0*sat[this.pidVZ.pid.integ@pid:L108] + 25.0*setpoint->velocity.z - 25.0*state->velocity.z > 32.7675  ->  32.7675000000000
           in 70 model(s)
-  S9    sat    sat[((((0 + this.pidX.pid.outP@pid:L72) + this.pidX.pid.outD@pid:L105) + this.pidX.pid.outI@pid:L116) + this.pidX.pid.outFF@pid:L119)]
+  S7    sat    sat[((((0 + this.pidX.pid.outP@pid:L72) + this.pidX.pid.outD@pid:L105) + this.pidX.pid.outI@pid:L116) + this.pidX.pid.outFF@pid:L119)]
           low     when 2.0*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*sin(0.0174532925199433*state->attitude.yaw)…  ->  -1.10000002384186
           linear  when (2.0*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*sin(0.0174532925199433*state->attitude.yaw…  ->  2.0*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 2.0*setp…
           high    when 2.0*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*sin(0.0174532925199433*state->attitude.yaw)…  ->  1.10000002384186
           in 2 model(s)
-  S10   sat    sat[((((0 + this.pidY.pid.outP@pid:L72) + this.pidY.pid.outD@pid:L105) + this.pidY.pid.outI@pid:L116) + this.pidY.pid.outFF@pid:L119)]
+  S8    sat    sat[((((0 + this.pidY.pid.outP@pid:L72) + this.pidY.pid.outD@pid:L105) + this.pidY.pid.outI@pid:L116) + this.pidY.pid.outFF@pid:L119)]
           low     when -2.0*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*cos(0.0174532925199433*state->attitude.yaw…  ->  -1.10000002384186
           linear  when (-2.0*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*cos(0.0174532925199433*state->attitude.ya…  ->  -2.0*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 2.0*set…
           high    when -2.0*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 2.0*setpoint->position.y*cos(0.0174532925199433*state->attitude.yaw…  ->  1.10000002384186
           in 2 model(s)
-  S11   sat    sat[((((0 + this.pidZ.pid.outP@pid:L72) + this.pidZ.pid.outD@pid:L105) + this.pidZ.pid.outI@pid:L116) + this.pidZ.pid.outFF@pid:L119)]
+  S9    sat    sat[((((0 + this.pidZ.pid.outP@pid:L72) + this.pidZ.pid.outD@pid:L105) + this.pidZ.pid.outI@pid:L116) + this.pidZ.pid.outFF@pid:L119)]
           low     when 0.5*sat[this.pidZ.pid.integ@pid:L108] + 2.0*setpoint->position.z - 2.0*state->position.z < -1.10000002384186  ->  -1.10000002384186
           linear  when (0.5*sat[this.pidZ.pid.integ@pid:L108] + 2.0*setpoint->position.z - 2.0*state->position.z >= -1.10000002384186) & (0.5*sat[this.pidZ.pid.in…  ->  0.5*sat[this.pidZ.pid.integ@pid:L108] + 2.0*setpoint->position.z - 2.0*state->p…
           high    when 0.5*sat[this.pidZ.pid.integ@pid:L108] + 2.0*setpoint->position.z - 2.0*state->position.z > 1.10000002384186  ->  1.10000002384186
           in 10 model(s)
-  S12   sat    sat[actuatorThrust@position_controller_pid:L262?]
+  S10   sat    sat[actuatorThrust@position_controller_pid:L262?]
           low     when if[(actuatorThrust@position_controller_pid:L260 < this.thrustMin)] < 0  ->  0
           linear  when (if[(actuatorThrust@position_controller_pid:L260 < this.thrustMin)] <= 65535.0) & (if[(actuatorThrust@position_controller_pid:L260 < this.t…  ->  if[(actuatorThrust@position_controller_pid:L260 < this.thrustMin)]
           high    when if[(actuatorThrust@position_controller_pid:L260 < this.thrustMin)] > 65535.0  ->  65535.0000000000
           in 70 model(s)
-  S13   sat    sat[attitudeDesired.pitch@position_controller_pid:L251]
+  S11   sat    sat[attitudeDesired.pitch@position_controller_pid:L251]
           low     when -sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)]…  ->  -20.0000000000000
           linear  when (-sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)…  ->  -sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + thi…
           high    when -sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)]…  ->  20.0000000000000
           in 15 model(s)
-  S14   sat    sat[attitudeDesired.roll@position_controller_pid:L252]
+  S12   sat    sat[attitudeDesired.roll@position_controller_pid:L252]
           low     when -sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)]…  ->  -20.0000000000000
           linear  when (-sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)…  ->  -sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + thi…
           high    when -sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)]…  ->  20.0000000000000
           in 15 model(s)
-  S15   sat    sat[int16(ite((pidPitchRate.outputLimit != 0), constrain(((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119), -pidPitchRate.outputLimit, pidPitchRate.outputLimit), ((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119)))]
+  S13   sat    sat[int16(ite((pidPitchRate.outputLimit != 0), constrain(((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119), -pidPitchRate.outputLimit, pidPitchRate.outputLimit), ((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119)))]
           low     when 1249.99994062819*pidPitchRate.prevMeasured + 500.0*sat[pidPitchRate.integ@pid:L108] + 1499.99994062819*sensors->gyro.y + 250.0*setpoint->at…  ->  -32767.0000000000
           linear  when (1249.99994062819*pidPitchRate.prevMeasured + 500.0*sat[pidPitchRate.integ@pid:L108] + 1499.99994062819*sensors->gyro.y + 250.0*setpoint->a…  ->  1249.99994062819*pidPitchRate.prevMeasured + 500.0*sat[pidPitchRate.integ@pid:L…
           high    when 1249.99994062819*pidPitchRate.prevMeasured + 500.0*sat[pidPitchRate.integ@pid:L108] + 1499.99994062819*sensors->gyro.y + 250.0*setpoint->at…  ->  32767.0000000000
           in 65 model(s)
-  S16   sat    sat[int16(ite((pidRollRate.outputLimit != 0), constrain(((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119), -pidRollRate.outputLimit, pidRollRate.outputLimit), ((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119)))]
+  S14   sat    sat[int16(ite((pidRollRate.outputLimit != 0), constrain(((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119), -pidRollRate.outputLimit, pidRollRate.outputLimit), ((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119)))]
           low     when 1249.99994062819*pidRollRate.prevMeasured + 500.0*sat[pidRollRate.integ@pid:L108] - 1499.99994062819*sensors->gyro.x + 250.0*setpoint->atti…  ->  -32767.0000000000
           linear  when (1249.99994062819*pidRollRate.prevMeasured + 500.0*sat[pidRollRate.integ@pid:L108] - 1499.99994062819*sensors->gyro.x + 250.0*setpoint->att…  ->  1249.99994062819*pidRollRate.prevMeasured + 500.0*sat[pidRollRate.integ@pid:L10…
           high    when 1249.99994062819*pidRollRate.prevMeasured + 500.0*sat[pidRollRate.integ@pid:L108] - 1499.99994062819*sensors->gyro.x + 250.0*setpoint->atti…  ->  32767.0000000000
           in 65 model(s)
-  S17   sat    sat[int16(ite((pidYawRate.outputLimit != 0), constrain(((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119), -pidYawRate.outputLimit, pidYawRate.outputLimit), ((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119)))]
+  S15   sat    sat[int16(ite((pidYawRate.outputLimit != 0), constrain(((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119), -pidYawRate.outputLimit, pidYawRate.outputLimit), ((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119)))]
           low     when 20999.9986449257*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 720.0*if[(pidYaw.error@pid:L62 < -180)] + 120.0*sat[pidYaw.int…  ->  -32767.0000000000
           linear  when (20999.9986449257*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 720.0*if[(pidYaw.error@pid:L62 < -180)] + 120.0*sat[pidYaw.in…  ->  20999.9986449257*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 72…
           high    when 20999.9986449257*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 720.0*if[(pidYaw.error@pid:L62 < -180)] + 120.0*sat[pidYaw.int…  ->  32767.0000000000
-          in 54 model(s)
-  S18   sat    sat[pidPitch.integ@pid:L108]
+          in 65 model(s)
+  S16   sat    sat[pidPitch.integ@pid:L108]
           low     when pidPitch.integ + 0.0020000000949949*setpoint->attitude.pitch - 0.0020000000949949*state->attitude.pitch < -20.0  ->  -20.0000000000000
           linear  when (pidPitch.integ + 0.0020000000949949*setpoint->attitude.pitch - 0.0020000000949949*state->attitude.pitch >= -20.0) & (pidPitch.integ + 0.00…  ->  pidPitch.integ + 0.0020000000949949*setpoint->attitude.pitch - 0.00200000009499…
           high    when pidPitch.integ + 0.0020000000949949*setpoint->attitude.pitch - 0.0020000000949949*state->attitude.pitch > 20.0  ->  20.0000000000000
           in 65 model(s)
-  S19   sat    sat[pidPitchRate.integ@pid:L108]
+  S17   sat    sat[pidPitchRate.integ@pid:L108]
           low     when pidPitchRate.integ + 0.0020000000949949*sensors->gyro.y + 0.0020000000949949*setpoint->attitudeRate.pitch < -33.2999992370605  ->  -33.2999992370605
           linear  when (pidPitchRate.integ + 0.0020000000949949*sensors->gyro.y + 0.0020000000949949*setpoint->attitudeRate.pitch >= -33.2999992370605) & (pidPitc…  ->  pidPitchRate.integ + 0.0020000000949949*sensors->gyro.y + 0.0020000000949949*se…
           high    when pidPitchRate.integ + 0.0020000000949949*sensors->gyro.y + 0.0020000000949949*setpoint->attitudeRate.pitch > 33.2999992370605  ->  33.2999992370605
           in 65 model(s)
-  S20   sat    sat[pidRoll.integ@pid:L108]
+  S18   sat    sat[pidRoll.integ@pid:L108]
           low     when pidRoll.integ + 0.0020000000949949*setpoint->attitude.roll - 0.0020000000949949*state->attitude.roll < -20.0  ->  -20.0000000000000
           linear  when (pidRoll.integ + 0.0020000000949949*setpoint->attitude.roll - 0.0020000000949949*state->attitude.roll >= -20.0) & (pidRoll.integ + 0.002000…  ->  pidRoll.integ + 0.0020000000949949*setpoint->attitude.roll - 0.0020000000949949…
           high    when pidRoll.integ + 0.0020000000949949*setpoint->attitude.roll - 0.0020000000949949*state->attitude.roll > 20.0  ->  20.0000000000000
           in 65 model(s)
-  S21   sat    sat[pidRollRate.integ@pid:L108]
+  S19   sat    sat[pidRollRate.integ@pid:L108]
           low     when pidRollRate.integ - 0.0020000000949949*sensors->gyro.x + 0.0020000000949949*setpoint->attitudeRate.roll < -33.2999992370605  ->  -33.2999992370605
           linear  when (pidRollRate.integ - 0.0020000000949949*sensors->gyro.x + 0.0020000000949949*setpoint->attitudeRate.roll >= -33.2999992370605) & (pidRollRa…  ->  pidRollRate.integ - 0.0020000000949949*sensors->gyro.x + 0.0020000000949949*set…
           high    when pidRollRate.integ - 0.0020000000949949*sensors->gyro.x + 0.0020000000949949*setpoint->attitudeRate.roll > 33.2999992370605  ->  33.2999992370605
           in 65 model(s)
-  S22   sat    sat[pidYaw.integ@pid:L108]
+  S20   sat    sat[pidYaw.integ@pid:L108]
           low     when 0.0020000000949949*if[(pidYaw.error@pid:L62 < -180)] + pidYaw.integ < -360.0  ->  -360.000000000000
           linear  when (0.0020000000949949*if[(pidYaw.error@pid:L62 < -180)] + pidYaw.integ >= -360.0) & (0.0020000000949949*if[(pidYaw.error@pid:L62 < -180)] + p…  ->  0.0020000000949949*if[(pidYaw.error@pid:L62 < -180)] + pidYaw.integ
           high    when 0.0020000000949949*if[(pidYaw.error@pid:L62 < -180)] + pidYaw.integ > 360.0  ->  360.000000000000
-          in 54 model(s)
-  S23   sat    sat[pidYawRate.integ@pid:L108]
+          in 65 model(s)
+  S21   sat    sat[pidYawRate.integ@pid:L108]
           low     when 0.349999994039536*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 0.0120000005699694*if[(pidYaw.error@pid:L62 < -180)] + pidYaw…  ->  -166.699996948242
           linear  when (0.349999994039536*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 0.0120000005699694*if[(pidYaw.error@pid:L62 < -180)] + pidYa…  ->  0.349999994039536*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 0…
           high    when 0.349999994039536*if[(-(state->attitude.yaw - pidYaw.prevMeasured) < -180)] + 0.0120000005699694*if[(pidYaw.error@pid:L62 < -180)] + pidYaw…  ->  166.699996948242
-          in 54 model(s)
-  S24   sat    sat[this.pidVX.pid.integ@pid:L108]
+          in 65 model(s)
+  S22   sat    sat[this.pidVX.pid.integ@pid:L108]
           low     when 0.00999999977648258*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*sin(0.01745…  ->  -5000.00000000000
           linear  when (0.00999999977648258*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*sin(0.0174…  ->  0.00999999977648258*setpoint->velocity.x*cos(0.0174532925199433*state->attitude…
           high    when 0.00999999977648258*setpoint->velocity.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*sin(0.01745…  ->  5000.00000000000
           in 65 model(s)
-  S25   sat    sat[this.pidVY.pid.integ@pid:L108]
+  S23   sat    sat[this.pidVY.pid.integ@pid:L108]
           low     when -0.00999999977648258*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*cos(0.0174…  ->  -5000.00000000000
           linear  when (-0.00999999977648258*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*cos(0.017…  ->  -0.00999999977648258*setpoint->velocity.x*sin(0.0174532925199433*state->attitud…
           high    when -0.00999999977648258*setpoint->velocity.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->velocity.y*cos(0.0174…  ->  5000.00000000000
           in 65 model(s)
-  S26   sat    sat[this.pidVZ.pid.integ@pid:L108]
+  S24   sat    sat[this.pidVZ.pid.integ@pid:L108]
           low     when 0.00999999977648258*setpoint->velocity.z - 0.00999999977648258*state->velocity.z + this.pidVZ.pid.integ < -5000.0  ->  -5000.00000000000
           linear  when (0.00999999977648258*setpoint->velocity.z - 0.00999999977648258*state->velocity.z + this.pidVZ.pid.integ >= -5000.0) & (0.00999999977648258…  ->  0.00999999977648258*setpoint->velocity.z - 0.00999999977648258*state->velocity.…
           high    when 0.00999999977648258*setpoint->velocity.z - 0.00999999977648258*state->velocity.z + this.pidVZ.pid.integ > 5000.0  ->  5000.00000000000
           in 100 model(s)
-  S27   sat    sat[this.pidX.pid.integ@pid:L108]
+  S25   sat    sat[this.pidX.pid.integ@pid:L108]
           low     when 0.00999999977648258*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*sin(0.01745…  ->  -5000.00000000000
           linear  when (0.00999999977648258*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*sin(0.0174…  ->  0.00999999977648258*setpoint->position.x*cos(0.0174532925199433*state->attitude…
           high    when 0.00999999977648258*setpoint->position.x*cos(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*sin(0.01745…  ->  5000.00000000000
           in 2 model(s)
-  S28   sat    sat[this.pidY.pid.integ@pid:L108]
+  S26   sat    sat[this.pidY.pid.integ@pid:L108]
           low     when -0.00999999977648258*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*cos(0.0174…  ->  -5000.00000000000
           linear  when (-0.00999999977648258*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*cos(0.017…  ->  -0.00999999977648258*setpoint->position.x*sin(0.0174532925199433*state->attitud…
           high    when -0.00999999977648258*setpoint->position.x*sin(0.0174532925199433*state->attitude.yaw) + 0.00999999977648258*setpoint->position.y*cos(0.0174…  ->  5000.00000000000
           in 2 model(s)
-  S29   sat    sat[this.pidZ.pid.integ@pid:L108]
+  S27   sat    sat[this.pidZ.pid.integ@pid:L108]
           low     when 0.00999999977648258*setpoint->position.z - 0.00999999977648258*state->position.z + this.pidZ.pid.integ < -5000.0  ->  -5000.00000000000
           linear  when (0.00999999977648258*setpoint->position.z - 0.00999999977648258*state->position.z + this.pidZ.pid.integ >= -5000.0) & (0.00999999977648258*…  ->  0.00999999977648258*setpoint->position.z - 0.00999999977648258*state->position.…
           high    when 0.00999999977648258*setpoint->position.z - 0.00999999977648258*state->position.z + this.pidZ.pid.integ > 5000.0  ->  5000.00000000000
           in 10 model(s)
-  S30   wrap   wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]
+  S28   wrap   wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]
           minus   when attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw > 180  ->  attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw - 360
           linear  when (attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw >= -180) & (attitudeDesired.yaw + 0.0020000000949949*setpoint->attitud…  ->  attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw
           plus    when attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw < -180  ->  attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw + 360
           in 23 model(s)
-  S31   wrap   wrap[attitudeDesired.yaw@L87φ]
+  S29   wrap   wrap[attitudeDesired.yaw@L87φ]
           minus   when wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))] > 180  ->  wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]…
           linear  when (wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))] >= -180) & (wrap[(attitudeDesired.yaw + (setpoint->attitud…  ->  wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]
           plus    when wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))] < -180  ->  wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]…
-          in 54 model(s)
+          in 65 model(s)
 
 === shared flow (every location): 393 equations
   control->controlMode@L79 = controlModeLegacy
@@ -1211,8 +1208,8 @@ edges
   this.pidVY.pid.deriv@pid:L97 = (((ite(!isfinite((((-(state_body_vy@position_controller_pid:L248 - this.pidVY.pid.prevMeasured)) / this.pidVY.pid.dt) - this...
   this.pidVY.pid.deriv@pid:L99 = (-(state_body_vy@position_controller_pid:L248 - this.pidVY.pid.prevMeasured)) / this.pidVY.pid.dt   @POSITION_RATE
   this.pidVY.pid.deriv@pid:L96? = ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.deriv@pid:L97, this.pidVY.pid.deriv@pid:L99)   @POSITION_RATE
-  this.pidVY.pid.dFilter.delay_element_2@pid:L96? = ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_2@filter:L98, this.pidVY.pid.dFilt...
   this.pidVY.pid.dFilter.delay_element_1@pid:L96? = ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_1@filter:L99, this.pidVY.pid.dFilt...
+  this.pidVY.pid.dFilter.delay_element_2@pid:L96? = ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_2@filter:L98, this.pidVY.pid.dFilt...
   this.pidVY.pid.deriv@pid:L103 = 0   @POSITION_RATE
   this.pidVY.pid.deriv@pid:L102? = ite(isnan(pid->deriv), this.pidVY.pid.deriv@pid:L103, this.pidVY.pid.deriv@pid:L96?)   @POSITION_RATE
   this.pidVY.pid.outD@pid:L105 = this.pidVY.pid.kd * this.pidVY.pid.deriv@pid:L102?   @POSITION_RATE
@@ -1249,55 +1246,55 @@ edges
   actuatorThrust@position_controller_pid:L263 = this.thrustMin   @POSITION_RATE
   actuatorThrust@position_controller_pid:L262? = ite(actuatorThrust@position_controller_pid:L260 < this.thrustMin, actuatorThrust@position_controller_pid:L26...
   actuatorThrust@position_controller_pid:L266 = constrain(actuatorThrust@position_controller_pid:L262?, 0, UINT16_MAX)   @POSITION_RATE
-  state_body_x@L115? = ite(tick(POSITION_RATE), state_body_x@position_controller_pid:L208, state_body_x)
   state_body_y@L115? = ite(tick(POSITION_RATE), state_body_y@position_controller_pid:L209, state_body_y)
+  state_body_x@L115? = ite(tick(POSITION_RATE), state_body_x@position_controller_pid:L208, state_body_x)
   state_body_vy@L115? = ite(tick(POSITION_RATE), state_body_vy@position_controller_pid:L248, state_body_vy)
   state_body_vx@L115? = ite(tick(POSITION_RATE), state_body_vx@position_controller_pid:L247, state_body_vx)
   actuatorThrust@L115? = ite(tick(POSITION_RATE), actuatorThrust@position_controller_pid:L266, actuatorThrust)
-  this.pidVZ.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outI@pid:L116, this.pidVZ.pid.outI)
-  this.pidVY.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVY.setpoint@position_controller_pid:L184, this.pidVY.setpoint)
-  this.pidVY.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outD@pid:L105, this.pidVY.pid.outD)
   this.pidVZ.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outP@pid:L72, this.pidVZ.pid.outP)
-  this.pidVZ.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVZ.setpoint@position_controller_pid:L184, this.pidVZ.setpoint)
+  this.pidVY.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVY.setpoint@position_controller_pid:L184, this.pidVY.setpoint)
+  this.pidVY.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outP@pid:L72, this.pidVY.pid.outP)
+  this.pidVZ.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outI@pid:L116, this.pidVZ.pid.outI)
+  this.pidVX.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outI@pid:L116, this.pidVX.pid.outI)
+  this.pidVX.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVX.setpoint@position_controller_pid:L184, this.pidVX.setpoint)
+  this.pidVY.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outD@pid:L105, this.pidVY.pid.outD)
   this.pidVX.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outP@pid:L72, this.pidVX.pid.outP)
   this.pidVY.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outI@pid:L116, this.pidVY.pid.outI)
-  this.pidVZ.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outD@pid:L105, this.pidVZ.pid.outD)
-  this.pidVY.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outP@pid:L72, this.pidVY.pid.outP)
-  this.pidVX.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outI@pid:L116, this.pidVX.pid.outI)
+  this.pidVZ.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVZ.setpoint@position_controller_pid:L184, this.pidVZ.setpoint)
   this.pidVX.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outD@pid:L105, this.pidVX.pid.outD)
-  this.pidVX.setpoint@L115? = ite(tick(POSITION_RATE), this.pidVX.setpoint@position_controller_pid:L184, this.pidVX.setpoint)
-  this.pidVY.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.deriv@pid:L102?, this.pidVY.pid.deriv)
+  this.pidVZ.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outD@pid:L105, this.pidVZ.pid.outD)
   this.pidVY.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outFF@pid:L119, this.pidVY.pid.outFF)
-  this.pidVX.pid.error@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.error@pid:L62, this.pidVX.pid.error)
-  this.pidVZ.pid.error@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.error@pid:L62, this.pidVZ.pid.error)
-  this.pidVZ.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.deriv@pid:L102?, this.pidVZ.pid.deriv)
-  this.pidVX.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.deriv@pid:L102?, this.pidVX.pid.deriv)
-  this.pidVX.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outFF@pid:L119, this.pidVX.pid.outFF)
-  this.pidVZ.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outFF@pid:L119, this.pidVZ.pid.outFF)
-  this.pidVX.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.integ@pid:L111?, this.pidVX.pid.integ)
-  attitudeDesired.roll@L115? = ite(tick(POSITION_RATE), attitudeDesired.roll@position_controller_pid:L254, attitudeDesired.roll)
   this.pidVY.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.integ@pid:L111?, this.pidVY.pid.integ)
   this.pidVY.pid.error@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.error@pid:L62, this.pidVY.pid.error)
+  attitudeDesired.roll@L115? = ite(tick(POSITION_RATE), attitudeDesired.roll@position_controller_pid:L254, attitudeDesired.roll)
+  this.pidVX.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.deriv@pid:L102?, this.pidVX.pid.deriv)
+  this.pidVX.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outFF@pid:L119, this.pidVX.pid.outFF)
+  this.pidVZ.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.deriv@pid:L102?, this.pidVZ.pid.deriv)
+  this.pidVY.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.deriv@pid:L102?, this.pidVY.pid.deriv)
+  this.pidVX.pid.error@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.error@pid:L62, this.pidVX.pid.error)
+  this.pidVX.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.integ@pid:L111?, this.pidVX.pid.integ)
+  this.pidVZ.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outFF@pid:L119, this.pidVZ.pid.outFF)
+  this.pidVZ.pid.error@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.error@pid:L62, this.pidVZ.pid.error)
   this.pidVZ.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.integ@pid:L111?, this.pidVZ.pid.integ)
   attitudeDesired.pitch@L115? = ite(tick(POSITION_RATE), attitudeDesired.pitch@position_controller_pid:L255, attitudeDesired.pitch)
   this.pidVY.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.desired@pid:L161, this.pidVY.pid.desired)
   this.pidVZ.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.desired@pid:L161, this.pidVZ.pid.desired)
   this.pidVX.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.desired@pid:L161, this.pidVX.pid.desired)
+  this.pidY.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outputLimit@position_controller_pid:L197, this.pidY.pid.outputLimit)
   this.pidX.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outputLimit@position_controller_pid:L196, this.pidX.pid.outputLimit)
   this.pidZ.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outputLimit@position_controller_pid:L200, this.pidZ.pid.outputLimit)
-  this.pidY.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outputLimit@position_controller_pid:L197, this.pidY.pid.outputLimit)
   this.pidVY.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.outputLimit@position_controller_pid:L240, this.pidVY.pid.outputLimit)
-  this.pidVZ.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outputLimit@position_controller_pid:L242, this.pidVZ.pid.outputLimit)
   this.pidVX.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.outputLimit@position_controller_pid:L239, this.pidVX.pid.outputLimit)
+  this.pidVZ.pid.outputLimit@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.outputLimit@position_controller_pid:L242, this.pidVZ.pid.outputLimit)
   this.pidVY.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.prevMeasured@pid:L142, this.pidVY.pid.prevMeasured)
   this.pidVX.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.prevMeasured@pid:L142, this.pidVX.pid.prevMeasured)
   this.pidVZ.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.prevMeasured@pid:L142, this.pidVZ.pid.prevMeasured)
   this.pidVY.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.dFilter.delay_element_2@pid:L96?, this.pidVY.pid.dFilter.delay_eleme...
+  this.pidVZ.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_2@pid:L96?, this.pidVZ.pid.dFilter.delay_eleme...
+  this.pidVZ.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_1@pid:L96?, this.pidVZ.pid.dFilter.delay_eleme...
   this.pidVY.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidVY.pid.dFilter.delay_element_1@pid:L96?, this.pidVY.pid.dFilter.delay_eleme...
   this.pidVX.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.dFilter.delay_element_2@pid:L96?, this.pidVX.pid.dFilter.delay_eleme...
   this.pidVX.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidVX.pid.dFilter.delay_element_1@pid:L96?, this.pidVX.pid.dFilter.delay_eleme...
-  this.pidVZ.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_1@pid:L96?, this.pidVZ.pid.dFilter.delay_eleme...
-  this.pidVZ.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_2@pid:L96?, this.pidVZ.pid.dFilter.delay_eleme...
   call@L129 = attitudeControllerCorrectAttitudePID(state->attitude.roll, state->attitude.pitch, state->attitude.yaw, attitudeDesired.roll@L124φ, attitudeDesi...
   pidRoll.desired@pid:L161 = attitudeDesired.roll@L124φ   @ATTITUDE_RATE
   pidRoll.error@pid:L62 = pidRoll.desired@pid:L161 - state->attitude.roll   @ATTITUDE_RATE
@@ -1370,8 +1367,8 @@ edges
   pidRollRate.deriv@pid:L97 = (((ite(!isfinite((((-(sensors->gyro.x - pidRollRate.prevMeasured)) / pidRollRate.dt) - pidRollRate.dFilter.delay_element_1 * pi...
   pidRollRate.deriv@pid:L99 = (-(sensors->gyro.x - pidRollRate.prevMeasured)) / pidRollRate.dt   @ATTITUDE_RATE
   pidRollRate.deriv@pid:L96? = ite(pidRollRate.enableDFilter, pidRollRate.deriv@pid:L97, pidRollRate.deriv@pid:L99)   @ATTITUDE_RATE
-  pidRollRate.dFilter.delay_element_2@pid:L96? = ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_2@filter:L98, pidRollRate.dFilter.delay_ele...
   pidRollRate.dFilter.delay_element_1@pid:L96? = ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_1@filter:L99, pidRollRate.dFilter.delay_ele...
+  pidRollRate.dFilter.delay_element_2@pid:L96? = ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_2@filter:L98, pidRollRate.dFilter.delay_ele...
   pidRollRate.deriv@pid:L103 = 0   @ATTITUDE_RATE
   pidRollRate.deriv@pid:L102? = ite(isnan(pid->deriv), pidRollRate.deriv@pid:L103, pidRollRate.deriv@pid:L96?)   @ATTITUDE_RATE
   pidRollRate.outD@pid:L105 = pidRollRate.kd * pidRollRate.deriv@pid:L102?   @ATTITUDE_RATE
@@ -1410,8 +1407,8 @@ edges
   pidYawRate.deriv@pid:L97 = (((ite(!isfinite((((-(sensors->gyro.z - pidYawRate.prevMeasured)) / pidYawRate.dt) - pidYawRate.dFilter.delay_element_1 * pidYaw...
   pidYawRate.deriv@pid:L99 = (-(sensors->gyro.z - pidYawRate.prevMeasured)) / pidYawRate.dt   @ATTITUDE_RATE
   pidYawRate.deriv@pid:L96? = ite(pidYawRate.enableDFilter, pidYawRate.deriv@pid:L97, pidYawRate.deriv@pid:L99)   @ATTITUDE_RATE
-  pidYawRate.dFilter.delay_element_2@pid:L96? = ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_2@filter:L98, pidYawRate.dFilter.delay_element...
   pidYawRate.dFilter.delay_element_1@pid:L96? = ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_1@filter:L99, pidYawRate.dFilter.delay_element...
+  pidYawRate.dFilter.delay_element_2@pid:L96? = ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_2@filter:L98, pidYawRate.dFilter.delay_element...
   pidYawRate.deriv@pid:L103 = 0   @ATTITUDE_RATE
   pidYawRate.deriv@pid:L102? = ite(isnan(pid->deriv), pidYawRate.deriv@pid:L103, pidYawRate.deriv@pid:L96?)   @ATTITUDE_RATE
   pidYawRate.outD@pid:L105 = pidYawRate.kd * pidYawRate.deriv@pid:L102?   @ATTITUDE_RATE
@@ -1436,128 +1433,128 @@ edges
   r_yaw@L157 = radians(sensors->gyro.z)   @ATTITUDE_RATE
   accelz@L158 = sensors->acc.z   @ATTITUDE_RATE
   r_yaw@L119? = ite(tick(ATTITUDE_RATE), r_yaw@L157, r_yaw)
-  r_roll@L119? = ite(tick(ATTITUDE_RATE), r_roll@L155, r_roll)
   accelz@L119? = ite(tick(ATTITUDE_RATE), accelz@L158, accelz)
+  r_roll@L119? = ite(tick(ATTITUDE_RATE), r_roll@L155, r_roll)
   cmd_yaw@L119? = ite(tick(ATTITUDE_RATE), cmd_yaw@L154, cmd_yaw)
   r_pitch@L119? = ite(tick(ATTITUDE_RATE), r_pitch@L156, r_pitch)
   cmd_roll@L119? = ite(tick(ATTITUDE_RATE), cmd_roll@L152, cmd_roll)
-  cmd_pitch@L119? = ite(tick(ATTITUDE_RATE), cmd_pitch@L153, cmd_pitch)
   yawOutput@L119? = ite(tick(ATTITUDE_RATE), yawOutput@attitude_pid_controller:L153, yawOutput)
+  cmd_pitch@L119? = ite(tick(ATTITUDE_RATE), cmd_pitch@L153, cmd_pitch)
   cmd_thrust@L119? = ite(tick(ATTITUDE_RATE), cmd_thrust@L151, cmd_thrust)
   rollOutput@L119? = ite(tick(ATTITUDE_RATE), rollOutput@attitude_pid_controller:L146, rollOutput)
-  pidYaw.outD@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outD@pid:L105, pidYaw.outD)
-  pitchOutput@L119? = ite(tick(ATTITUDE_RATE), pitchOutput@attitude_pid_controller:L149, pitchOutput)
-  pidYaw.outI@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outI@pid:L116, pidYaw.outI)
   pidYaw.outP@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outP@pid:L72, pidYaw.outP)
+  pitchOutput@L119? = ite(tick(ATTITUDE_RATE), pitchOutput@attitude_pid_controller:L149, pitchOutput)
+  pidYaw.outD@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outD@pid:L105, pidYaw.outD)
+  pidYaw.outI@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outI@pid:L116, pidYaw.outI)
   pidRoll.outP@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outP@pid:L72, pidRoll.outP)
-  pidRoll.outI@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outI@pid:L116, pidRoll.outI)
+  pidYaw.error@L119? = ite(tick(ATTITUDE_RATE), pidYaw.error@pid:L65?, pidYaw.error)
   pidYaw.integ@L119? = ite(tick(ATTITUDE_RATE), pidYaw.integ@pid:L111?, pidYaw.integ)
   pidRoll.outD@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outD@pid:L105, pidRoll.outD)
   pidYaw.deriv@L119? = ite(tick(ATTITUDE_RATE), pidYaw.deriv@pid:L102?, pidYaw.deriv)
-  control->yaw@L119? = ite(tick(ATTITUDE_RATE), control->yaw@L149, control->yaw)
-  pidYaw.error@L119? = ite(tick(ATTITUDE_RATE), pidYaw.error@pid:L65?, pidYaw.error)
+  pidRoll.outI@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outI@pid:L116, pidRoll.outI)
   pidYaw.outFF@L119? = ite(tick(ATTITUDE_RATE), pidYaw.outFF@pid:L119, pidYaw.outFF)
+  control->yaw@L119? = ite(tick(ATTITUDE_RATE), control->yaw@L149, control->yaw)
   pidRoll.integ@L119? = ite(tick(ATTITUDE_RATE), pidRoll.integ@pid:L111?, pidRoll.integ)
-  pidPitch.outP@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outP@pid:L72, pidPitch.outP)
-  pidRoll.outFF@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outFF@pid:L119, pidRoll.outFF)
-  pidRoll.error@L119? = ite(tick(ATTITUDE_RATE), pidRoll.error@pid:L62, pidRoll.error)
-  pidPitch.outD@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outD@pid:L105, pidPitch.outD)
   pidPitch.outI@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outI@pid:L116, pidPitch.outI)
-  control->roll@L119? = ite(tick(ATTITUDE_RATE), control->roll@attitude_pid_controller:L195, control->roll)
   pidRoll.deriv@L119? = ite(tick(ATTITUDE_RATE), pidRoll.deriv@pid:L102?, pidRoll.deriv)
+  pidRoll.outFF@L119? = ite(tick(ATTITUDE_RATE), pidRoll.outFF@pid:L119, pidRoll.outFF)
+  pidPitch.outP@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outP@pid:L72, pidPitch.outP)
+  pidRoll.error@L119? = ite(tick(ATTITUDE_RATE), pidRoll.error@pid:L62, pidRoll.error)
+  control->roll@L119? = ite(tick(ATTITUDE_RATE), control->roll@attitude_pid_controller:L195, control->roll)
+  pidPitch.outD@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outD@pid:L105, pidPitch.outD)
   actuatorThrust@L119? = ite(tick(ATTITUDE_RATE), actuatorThrust@L121φ, actuatorThrust@L115?)
+  pidPitch.deriv@L119? = ite(tick(ATTITUDE_RATE), pidPitch.deriv@pid:L102?, pidPitch.deriv)
   pidPitch.error@L119? = ite(tick(ATTITUDE_RATE), pidPitch.error@pid:L62, pidPitch.error)
   pidYaw.desired@L119? = ite(tick(ATTITUDE_RATE), pidYaw.desired@pid:L161, pidYaw.desired)
-  pidPitch.deriv@L119? = ite(tick(ATTITUDE_RATE), pidPitch.deriv@pid:L102?, pidPitch.deriv)
-  pidPitch.outFF@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outFF@pid:L119, pidPitch.outFF)
   pidPitch.integ@L119? = ite(tick(ATTITUDE_RATE), pidPitch.integ@pid:L111?, pidPitch.integ)
+  pidPitch.outFF@L119? = ite(tick(ATTITUDE_RATE), pidPitch.outFF@pid:L119, pidPitch.outFF)
   control->pitch@L119? = ite(tick(ATTITUDE_RATE), control->pitch@attitude_pid_controller:L196, control->pitch)
-  pidYawRate.outP@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outP@pid:L72, pidYawRate.outP)
   pidYawRate.outD@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outD@pid:L105, pidYawRate.outD)
-  pidRoll.desired@L119? = ite(tick(ATTITUDE_RATE), pidRoll.desired@pid:L161, pidRoll.desired)
+  pidYawRate.outP@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outP@pid:L72, pidYawRate.outP)
   rateDesired.yaw@L119? = ite(tick(ATTITUDE_RATE), rateDesired.yaw@attitude_pid_controller:L170, rateDesired.yaw)
   pidYawRate.outI@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outI@pid:L116, pidYawRate.outI)
-  pidYawRate.outFF@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outFF@pid:L119, pidYawRate.outFF)
+  pidRoll.desired@L119? = ite(tick(ATTITUDE_RATE), pidRoll.desired@pid:L161, pidRoll.desired)
+  pidYawRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.deriv@pid:L102?, pidYawRate.deriv)
+  pidYawRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.integ@pid:L111?, pidYawRate.integ)
   pidPitch.desired@L119? = ite(tick(ATTITUDE_RATE), pidPitch.desired@pid:L161, pidPitch.desired)
   pidRollRate.outI@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.outI@pid:L116, pidRollRate.outI)
-  pidYawRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.integ@pid:L111?, pidYawRate.integ)
-  pidRollRate.outD@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.outD@pid:L105, pidRollRate.outD)
   pidYawRate.error@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.error@pid:L62, pidYawRate.error)
   pidRollRate.outP@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.outP@pid:L72, pidRollRate.outP)
-  pidYawRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.deriv@pid:L102?, pidYawRate.deriv)
+  pidYawRate.outFF@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.outFF@pid:L119, pidYawRate.outFF)
   rateDesired.roll@L119? = ite(tick(ATTITUDE_RATE), rateDesired.roll@L134φ, rateDesired.roll)
-  pidPitchRate.outI@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outI@pid:L116, pidPitchRate.outI)
-  pidRollRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.integ@pid:L111?, pidRollRate.integ)
-  rateDesired.pitch@L119? = ite(tick(ATTITUDE_RATE), rateDesired.pitch@L137φ, rateDesired.pitch)
+  pidRollRate.outD@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.outD@pid:L105, pidRollRate.outD)
   pidPitchRate.outP@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outP@pid:L72, pidPitchRate.outP)
-  pidRollRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.deriv@pid:L102?, pidRollRate.deriv)
-  pidRollRate.error@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.error@pid:L62, pidRollRate.error)
-  pidPitchRate.outD@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outD@pid:L105, pidPitchRate.outD)
   pidRollRate.outFF@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.outFF@pid:L119, pidRollRate.outFF)
-  pidPitchRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.integ@pid:L111?, pidPitchRate.integ)
-  pidYawRate.desired@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.desired@pid:L161, pidYawRate.desired)
+  pidRollRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.integ@pid:L111?, pidRollRate.integ)
+  pidRollRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.deriv@pid:L102?, pidRollRate.deriv)
+  rateDesired.pitch@L119? = ite(tick(ATTITUDE_RATE), rateDesired.pitch@L137φ, rateDesired.pitch)
+  pidPitchRate.outI@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outI@pid:L116, pidPitchRate.outI)
+  pidPitchRate.outD@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outD@pid:L105, pidPitchRate.outD)
+  pidRollRate.error@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.error@pid:L62, pidRollRate.error)
   pidPitchRate.outFF@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.outFF@pid:L119, pidPitchRate.outFF)
-  pidPitchRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.deriv@pid:L102?, pidPitchRate.deriv)
   pidPitchRate.error@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.error@pid:L62, pidPitchRate.error)
-  pidRollRate.desired@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.desired@pid:L161, pidRollRate.desired)
+  pidYawRate.desired@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.desired@pid:L161, pidYawRate.desired)
+  pidPitchRate.integ@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.integ@pid:L111?, pidPitchRate.integ)
+  pidPitchRate.deriv@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.deriv@pid:L102?, pidPitchRate.deriv)
   pidYaw.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidYaw.prevMeasured@pid:L142, pidYaw.prevMeasured)
+  pidRollRate.desired@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.desired@pid:L161, pidRollRate.desired)
   pidRoll.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidRoll.prevMeasured@pid:L142, pidRoll.prevMeasured)
   attitudeDesired.roll@L119? = ite(tick(ATTITUDE_RATE), attitudeDesired.roll@L124φ, attitudeDesired.roll@L115?)
   pidPitchRate.desired@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.desired@pid:L161, pidPitchRate.desired)
-  attitudeDesired.pitch@L119? = ite(tick(ATTITUDE_RATE), attitudeDesired.pitch@L124φ, attitudeDesired.pitch@L115?)
   pidPitch.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidPitch.prevMeasured@pid:L142, pidPitch.prevMeasured)
+  attitudeDesired.pitch@L119? = ite(tick(ATTITUDE_RATE), attitudeDesired.pitch@L124φ, attitudeDesired.pitch@L115?)
   pidYawRate.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.prevMeasured@pid:L142, pidYawRate.prevMeasured)
   pidRollRate.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.prevMeasured@pid:L142, pidRollRate.prevMeasured)
   pidPitchRate.prevMeasured@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.prevMeasured@pid:L142, pidPitchRate.prevMeasured)
   pidYaw.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidYaw.dFilter.delay_element_2@pid:L96?, pidYaw.dFilter.delay_element_2)
   pidYaw.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidYaw.dFilter.delay_element_1@pid:L96?, pidYaw.dFilter.delay_element_1)
-  pidRoll.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_1@pid:L96?, pidRoll.dFilter.delay_element_1)
   pidRoll.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_2@pid:L96?, pidRoll.dFilter.delay_element_2)
-  pidPitch.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidPitch.dFilter.delay_element_2@pid:L96?, pidPitch.dFilter.delay_element_2)
+  pidRoll.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_1@pid:L96?, pidRoll.dFilter.delay_element_1)
   pidPitch.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidPitch.dFilter.delay_element_1@pid:L96?, pidPitch.dFilter.delay_element_1)
-  pidYawRate.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_1@pid:L96?, pidYawRate.dFilter.delay_element_1)
+  pidPitch.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidPitch.dFilter.delay_element_2@pid:L96?, pidPitch.dFilter.delay_element_2)
   pidYawRate.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_2@pid:L96?, pidYawRate.dFilter.delay_element_2)
+  pidYawRate.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_1@pid:L96?, pidYawRate.dFilter.delay_element_1)
   pidRollRate.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.dFilter.delay_element_1@pid:L96?, pidRollRate.dFilter.delay_element_1)
   pidRollRate.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidRollRate.dFilter.delay_element_2@pid:L96?, pidRollRate.dFilter.delay_element_2)
-  pidPitchRate.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_1@pid:L96?, pidPitchRate.dFilter.delay_element_1)
   pidPitchRate.dFilter.delay_element_2@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_2@pid:L96?, pidPitchRate.dFilter.delay_element_2)
+  pidPitchRate.dFilter.delay_element_1@L119? = ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_1@pid:L96?, pidPitchRate.dFilter.delay_element_1)
   control->thrust@L161 = actuatorThrust@L119?
   rateDesired.pitch@attitude_pid_controller:L166 = ((ite(pidPitch.outputLimit != 0, (constrain(((((0.0f + pidPitch.outP@pid:L72) + pidPitch.outD@pid:L105) + ...
   rateDesired.roll@attitude_pid_controller:L162 = ((ite(pidRoll.outputLimit != 0, (constrain(((((0.0f + pidRoll.outP@pid:L72) + pidRoll.outD@pid:L105) + pidR...
-  this.pidZ.setpoint@L115? = ite(tick(POSITION_RATE), this.pidZ.setpoint@position_controller_pid:L184, this.pidZ.setpoint)
-  this.pidZ.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outP@pid:L72, this.pidZ.pid.outP)
   this.pidZ.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outI@pid:L116, this.pidZ.pid.outI)
+  this.pidZ.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outP@pid:L72, this.pidZ.pid.outP)
+  this.pidZ.setpoint@L115? = ite(tick(POSITION_RATE), this.pidZ.setpoint@position_controller_pid:L184, this.pidZ.setpoint)
   this.pidZ.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outD@pid:L105, this.pidZ.pid.outD)
   this.pidZ.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.outFF@pid:L119, this.pidZ.pid.outFF)
   this.pidZ.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.desired@pid:L161, this.pidZ.pid.desired)
   this.pidZ.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.dFilter.delay_element_2@pid:L96?, this.pidZ.pid.dFilter.delay_element_2)
   this.pidZ.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.dFilter.delay_element_1@pid:L96?, this.pidZ.pid.dFilter.delay_element_1)
-  this.pidZ.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.deriv@pid:L102?, this.pidZ.pid.deriv)
   this.pidZ.pid.error@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.error@pid:L62, this.pidZ.pid.error)
   this.pidZ.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.integ@pid:L111?, this.pidZ.pid.integ)
+  this.pidZ.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.deriv@pid:L102?, this.pidZ.pid.deriv)
   this.pidZ.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidZ.pid.prevMeasured@pid:L142, this.pidZ.pid.prevMeasured)
-  this.pidY.setpoint@L115? = ite(tick(POSITION_RATE), this.pidY.setpoint@position_controller_pid:L184, this.pidY.setpoint)
-  this.pidY.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outD@pid:L105, this.pidY.pid.outD)
-  this.pidX.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outP@pid:L72, this.pidX.pid.outP)
-  this.pidX.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outD@pid:L105, this.pidX.pid.outD)
-  this.pidY.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outP@pid:L72, this.pidY.pid.outP)
   this.pidX.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outI@pid:L116, this.pidX.pid.outI)
   this.pidX.setpoint@L115? = ite(tick(POSITION_RATE), this.pidX.setpoint@position_controller_pid:L184, this.pidX.setpoint)
+  this.pidX.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outD@pid:L105, this.pidX.pid.outD)
+  this.pidY.pid.outD@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outD@pid:L105, this.pidY.pid.outD)
   this.pidY.pid.outI@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outI@pid:L116, this.pidY.pid.outI)
+  this.pidX.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outP@pid:L72, this.pidX.pid.outP)
+  this.pidY.setpoint@L115? = ite(tick(POSITION_RATE), this.pidY.setpoint@position_controller_pid:L184, this.pidY.setpoint)
+  this.pidY.pid.outP@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outP@pid:L72, this.pidY.pid.outP)
   this.pidX.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidX.pid.outFF@pid:L119, this.pidX.pid.outFF)
   this.pidY.pid.outFF@L115? = ite(tick(POSITION_RATE), this.pidY.pid.outFF@pid:L119, this.pidY.pid.outFF)
-  this.pidX.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidX.pid.desired@pid:L161, this.pidX.pid.desired)
   this.pidY.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidY.pid.desired@pid:L161, this.pidY.pid.desired)
+  this.pidX.pid.desired@L115? = ite(tick(POSITION_RATE), this.pidX.pid.desired@pid:L161, this.pidX.pid.desired)
   this.pidX.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidX.pid.dFilter.delay_element_2@pid:L96?, this.pidX.pid.dFilter.delay_element_2)
+  this.pidY.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidY.pid.dFilter.delay_element_2@pid:L96?, this.pidY.pid.dFilter.delay_element_2)
   this.pidX.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidX.pid.dFilter.delay_element_1@pid:L96?, this.pidX.pid.dFilter.delay_element_1)
   this.pidY.pid.dFilter.delay_element_1@L115? = ite(tick(POSITION_RATE), this.pidY.pid.dFilter.delay_element_1@pid:L96?, this.pidY.pid.dFilter.delay_element_1)
-  this.pidY.pid.dFilter.delay_element_2@L115? = ite(tick(POSITION_RATE), this.pidY.pid.dFilter.delay_element_2@pid:L96?, this.pidY.pid.dFilter.delay_element_2)
-  this.pidY.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidY.pid.integ@pid:L111?, this.pidY.pid.integ)
   this.pidX.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidX.pid.deriv@pid:L102?, this.pidX.pid.deriv)
-  this.pidX.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidX.pid.integ@pid:L111?, this.pidX.pid.integ)
-  this.pidX.pid.error@L115? = ite(tick(POSITION_RATE), this.pidX.pid.error@pid:L62, this.pidX.pid.error)
-  this.pidY.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidY.pid.deriv@pid:L102?, this.pidY.pid.deriv)
   this.pidY.pid.error@L115? = ite(tick(POSITION_RATE), this.pidY.pid.error@pid:L62, this.pidY.pid.error)
+  this.pidX.pid.error@L115? = ite(tick(POSITION_RATE), this.pidX.pid.error@pid:L62, this.pidX.pid.error)
+  this.pidY.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidY.pid.integ@pid:L111?, this.pidY.pid.integ)
+  this.pidY.pid.deriv@L115? = ite(tick(POSITION_RATE), this.pidY.pid.deriv@pid:L102?, this.pidY.pid.deriv)
+  this.pidX.pid.integ@L115? = ite(tick(POSITION_RATE), this.pidX.pid.integ@pid:L111?, this.pidX.pid.integ)
   this.pidX.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidX.pid.prevMeasured@pid:L142, this.pidX.pid.prevMeasured)
   this.pidY.pid.prevMeasured@L115? = ite(tick(POSITION_RATE), this.pidY.pid.prevMeasured@pid:L142, this.pidY.pid.prevMeasured)
 updates

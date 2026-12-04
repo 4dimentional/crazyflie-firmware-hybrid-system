@@ -109,6 +109,7 @@ class Flow:
     notes: list[str] = field(default_factory=list)
     final: dict = field(default_factory=dict)   # path -> Ver at the end of the step
     held: set[str] = field(default_factory=set)  # values only carried over between rate ticks
+    expr_fns: dict = field(default_factory=dict)  # pure f(params) { return expr; }: name -> (params, expr)
 
     def value(self, p: str) -> str:
         """Expression of path p at the end of the step (p itself if unchanged)."""
@@ -197,6 +198,17 @@ def _decl_key(d: ci.Cursor) -> tuple:
     return (d.spelling, d.location.file.name if d.location.file else "", d.location.line, d.location.column)
 
 
+def _writes(defn: ci.Cursor, prm: ci.Cursor) -> bool:
+    """Does the body of `defn` assign to (a field of) its parameter `prm`?"""
+    key = _decl_key(prm)
+    for k in defn.walk_preorder():
+        if is_assign(binary_op(k)) or unary_op(k) in ("++", "--"):
+            for r in children(k)[0].walk_preorder():
+                if r.kind == K.DECL_REF_EXPR and r.referenced is not None and _decl_key(r.referenced) == key:
+                    return True
+    return False
+
+
 def _enclosing_function(d: ci.Cursor) -> ci.Cursor | None:
     p = d.semantic_parent
     while p is not None and p.kind not in (K.FUNCTION_DECL, K.TRANSLATION_UNIT):
@@ -244,7 +256,54 @@ class FlowBuilder:
     def inlinable(self, defn: ci.Cursor) -> bool:
         if defn.spelling in self.stack or len(self.stack) >= MAX_DEPTH:
             return False
-        return self.index.effectful(defn)
+        return self.index.effectful(defn) or self.returns_struct(defn)
+
+    def note_expr_fn(self, defn: ci.Cursor) -> None:
+        """Record a pure function whose body is one `return <expr>;` (e.g. fsqr): the parameter
+        names and the expression, for a reader that does not interpret the function itself."""
+        if defn.spelling in self.expr_fns:
+            return
+        body = next((c for c in defn.get_children() if c.kind == K.COMPOUND_STMT), None)
+        stmts = children(body) if body is not None else []
+        if len(stmts) != 1 or stmts[0].kind != K.RETURN_STMT or not children(stmts[0]):
+            return
+        params = [c.spelling for c in defn.get_children() if c.kind == K.PARM_DECL]
+        self.expr_fns[defn.spelling] = (params, join_tokens([t.spelling for t in children(stmts[0])[0].get_tokens()]))
+
+    @staticmethod
+    def returns_struct(defn: ci.Cursor) -> bool:
+        """A function with a body whose result is a struct: executed so that the fields of its
+        result are known (a pure scalar function stays a function symbol)."""
+        return defn.result_type.get_canonical().kind == ci.TypeKind.RECORD and \
+            any(c.kind == K.COMPOUND_STMT for c in defn.get_children())
+
+    def struct_fields(self, t: ci.Type, prefix: str = "") -> list[str]:
+        """Field suffixes of a struct type, nested structs expanded: ['.x', '.y', ...]."""
+        decl = t.get_canonical().get_declaration()
+        out = []
+        for f in decl.get_children():
+            if f.kind != K.FIELD_DECL:
+                continue
+            if f.type.get_canonical().kind == ci.TypeKind.RECORD:
+                out += self.struct_fields(f.type, f"{prefix}.{f.spelling}")
+            else:
+                out.append(f"{prefix}.{f.spelling}")
+        return out
+
+    def struct_call(self, e: ci.Cursor, at: ci.Cursor) -> str | None:
+        """`f(args)` returning a struct, executed: the path of the struct it returns."""
+        e = strip(e)
+        if e.kind != K.CALL_EXPR or e.type.get_canonical().kind != ci.TypeKind.RECORD:
+            return None
+        defn = self.index.definition(e)
+        if defn is None or not self.returns_struct(defn) or not self.inlinable(defn):
+            return None
+        self.inline(e, defn, at)
+        return self.last_ret_path
+
+    def copy_struct(self, dst: str, src: str, t: ci.Type, at: ci.Cursor) -> None:
+        for f in self.struct_fields(t):
+            self.write(dst + f, self.read(src + f), at)
 
     # ---- names and roles
     def role(self, decl: ci.Cursor) -> str:
@@ -415,6 +474,8 @@ class FlowBuilder:
                     ret = self.inline(sx, defn, sx)
                     put(sx, ret if ret is not None else "void")
                     return
+                if defn is not None:
+                    self.note_expr_fn(defn)
             if sx.kind == K.DECL_REF_EXPR and sx.referenced is not None and \
                     sx.referenced.kind == K.PARM_DECL and \
                     sx.referenced.type.get_canonical().kind == ci.TypeKind.POINTER:
@@ -454,7 +515,9 @@ class FlowBuilder:
         return join_tokens(out)
 
     # ---- statements
-    def run(self, outcome: dict) -> Flow:
+    def run(self, outcome: dict, stmts=None) -> Flow:
+        """One step: the function body (or only `stmts`, e.g. the body of an event reset), with
+        the decided branches of `outcome`."""
         self.outcome = outcome
         self.env: dict[str, Ver] = {}
         self.defs: list[Def] = []
@@ -466,10 +529,13 @@ class FlowBuilder:
         self.alias: list[dict] = []
         self.stack: list[str] = []
         self._ret: str | None = None
+        self.expr_fns: dict = {}
+        self._ret_path: str | None = None
+        self.last_ret_path: str | None = None
         self._gparts: list[str] = []
         self.held: set[str] = set()
         self.tracking = True
-        self.seq(children(self.body))
+        self.seq(children(self.body) if stmts is None else stmts)
         self.tracking = False
         bare = self.pointer_params
         self.state -= bare
@@ -481,7 +547,7 @@ class FlowBuilder:
             if v != p:                                    # x' = x is left out
                 updates[p] = v
         return Flow(live_defs(self.defs, updates), updates, self.state, self.inputs, self.outputs,
-                    self.notes, dict(self.env), self.held)
+                    self.notes, dict(self.env), self.held, dict(self.expr_fns))
 
     def seq(self, stmts) -> bool:
         """Execute statements in order; True if a return was reached."""
@@ -496,6 +562,8 @@ class FlowBuilder:
         if c.kind == K.RETURN_STMT:
             kids = children(c)
             if self.stack and kids:
+                if kids[0].type.get_canonical().kind == ci.TypeKind.RECORD:
+                    self._ret_path = self.path(kids[0])
                 self._ret = self.render(kids[0])
             return True
         if c.kind == K.DECL_STMT:
@@ -505,7 +573,10 @@ class FlowBuilder:
                 init = [k for k in children(vd) if k.kind.is_expression()]
                 name = self.root_name(vd)
                 self.roles[name] = self.role(vd)
-                if init:
+                src = self.struct_call(init[-1], c) if init else None
+                if src is not None:
+                    self.copy_struct(name, src, vd.type, c)
+                elif init:
                     self.write(name, self.render(init[-1]), c)
             return False
         if c.kind == K.IF_STMT:
@@ -527,6 +598,11 @@ class FlowBuilder:
         if is_assign(op):
             lhs, rhs = children(e)
             p = self.path(lhs)
+            if op == "=" and p is not None:
+                src = self.struct_call(rhs, at)
+                if src is not None:
+                    self.copy_struct(p, src, lhs.type, at)
+                    return
             val = self.render(rhs)
             if p is None:
                 self.define(f"effect@{self.tag(at)}", self.render(e), at, "call")
@@ -582,6 +658,11 @@ class FlowBuilder:
                 q = self.path(sa)
                 frame[key] = q
                 shown.append(q or self.render(sa))
+            elif prm.type.get_canonical().kind == ci.TypeKind.RECORD and not _writes(defn, prm) and \
+                    (self.path(sa) or self.struct_call(sa, at)):
+                q = self.path(sa) or self.last_ret_path        # a struct by value, read only
+                frame[key] = q
+                shown.append(q)
             else:
                 val = self.render(sa)
                 shown.append(val)
@@ -596,6 +677,7 @@ class FlowBuilder:
             self.define(f"call@{self.tag(at)}", f"{defn.spelling}({', '.join(shown)})", at, kind)
         body = next((c for c in defn.get_children() if c.kind == K.COMPOUND_STMT), None)
         saved_ret, self._ret = self._ret, None
+        saved_path, self._ret_path = self._ret_path, None
         self.alias.append(frame)
         self.stack.append(defn.spelling)
         if body is not None:
@@ -603,6 +685,7 @@ class FlowBuilder:
         self.stack.pop()
         self.alias.pop()
         ret, self._ret = self._ret, saved_ret
+        self.last_ret_path, self._ret_path = self._ret_path, saved_path
         return _paren(ret) if ret is not None else None
 
     def _written_paths(self, c: ci.Cursor) -> set[str]:

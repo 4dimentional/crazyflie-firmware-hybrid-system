@@ -692,6 +692,15 @@
       "guard": "setpointModeChanged ( setpoint )",
       "calls": [
         "controllerPidReinitialize"
+      ],
+      "fields": [
+        "setpoint->mode.x",
+        "setpoint->mode.y",
+        "setpoint->mode.z",
+        "setpoint->mode.roll",
+        "setpoint->mode.pitch",
+        "setpoint->mode.yaw",
+        "setpoint->mode.quat"
       ]
     }
   ],
@@ -920,8 +929,22 @@
           ],
           "equations": [
             {
-              "name": "setpoint_quat@L107",
+              "name": "call@L107",
               "expr": "mkquat(setpoint->attitudeQuaternion.x, setpoint->attitudeQuaternion.y, setpoint->attitudeQuaternion.z, setpoint->attitudeQuaternion.w)",
+              "file": "",
+              "line": 107,
+              "kind": "inline",
+              "owner": [
+                "L87",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "setpoint_quat.x@L107",
+              "expr": "setpoint->attitudeQuaternion.x",
               "file": "",
               "line": 107,
               "kind": "let",
@@ -934,8 +957,64 @@
               ]
             },
             {
-              "name": "rpy@L108",
-              "expr": "quat2rpy(setpoint_quat@L107)",
+              "name": "setpoint_quat.y@L107",
+              "expr": "setpoint->attitudeQuaternion.y",
+              "file": "",
+              "line": 107,
+              "kind": "let",
+              "owner": [
+                "L87",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "setpoint_quat.z@L107",
+              "expr": "setpoint->attitudeQuaternion.z",
+              "file": "",
+              "line": 107,
+              "kind": "let",
+              "owner": [
+                "L87",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "setpoint_quat.w@L107",
+              "expr": "setpoint->attitudeQuaternion.w",
+              "file": "",
+              "line": 107,
+              "kind": "let",
+              "owner": [
+                "L87",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "call@L108",
+              "expr": "quat2rpy(setpoint_quat)",
+              "file": "",
+              "line": 108,
+              "kind": "inline",
+              "owner": [
+                "L87",
+                2
+              ],
+              "rate": [
+                "ATTITUDE_RATE"
+              ]
+            },
+            {
+              "name": "rpy.z@L108",
+              "expr": "(atan2f(2.0f * (setpoint_quat.w@L107 * setpoint_quat.z@L107 + setpoint_quat.x@L107 * setpoint_quat.y@L107), 1 - 2 * (fsqr(setpoint_quat.y@L107) + fsqr(setpoint_quat.z@L107))))",
               "file": "",
               "line": 108,
               "kind": "let",
@@ -949,7 +1028,7 @@
             },
             {
               "name": "attitudeDesired.yaw@L109",
-              "expr": "degrees(rpy@L108.z)",
+              "expr": "degrees(rpy.z@L108)",
               "file": "",
               "line": 109,
               "kind": "let",
@@ -981,9 +1060,9 @@
           "resets": [],
           "dynamics": {
             "model": "q89",
-            "states": 86,
+            "states": 89,
             "changed_rows": [],
-            "check": "ATTITUDE_RATE match 40/40, ATTITUDE_RATE+POSITION_RATE match 40/40"
+            "check": "ATTITUDE_RATE match 38/38, ATTITUDE_RATE+POSITION_RATE match 39/39"
           }
         },
         {
@@ -1416,8 +1495,8 @@
               ]
             },
             {
-              "name": "this.pidZ.pid.dFilter.delay_element_1@pid:L96?",
-              "expr": "ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_1@filter:L99, this.pidZ.pid.dFilter.delay_element_1)",
+              "name": "this.pidZ.pid.dFilter.delay_element_2@pid:L96?",
+              "expr": "ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_2@filter:L98, this.pidZ.pid.dFilter.delay_element_2)",
               "file": "pid",
               "line": 96,
               "kind": "merge",
@@ -1430,8 +1509,8 @@
               ]
             },
             {
-              "name": "this.pidZ.pid.dFilter.delay_element_2@pid:L96?",
-              "expr": "ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_2@filter:L98, this.pidZ.pid.dFilter.delay_element_2)",
+              "name": "this.pidZ.pid.dFilter.delay_element_1@pid:L96?",
+              "expr": "ite(this.pidZ.pid.enableDFilter, this.pidZ.pid.dFilter.delay_element_1@filter:L99, this.pidZ.pid.dFilter.delay_element_1)",
               "file": "pid",
               "line": 96,
               "kind": "merge",
@@ -2569,8 +2648,8 @@
               ]
             },
             {
-              "name": "this.pidY.pid.dFilter.delay_element_2@pid:L96?",
-              "expr": "ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_2@filter:L98, this.pidY.pid.dFilter.delay_element_2)",
+              "name": "this.pidY.pid.dFilter.delay_element_1@pid:L96?",
+              "expr": "ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_1@filter:L99, this.pidY.pid.dFilter.delay_element_1)",
               "file": "pid",
               "line": 96,
               "kind": "merge",
@@ -2583,8 +2662,8 @@
               ]
             },
             {
-              "name": "this.pidY.pid.dFilter.delay_element_1@pid:L96?",
-              "expr": "ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_1@filter:L99, this.pidY.pid.dFilter.delay_element_1)",
+              "name": "this.pidY.pid.dFilter.delay_element_2@pid:L96?",
+              "expr": "ite(this.pidY.pid.enableDFilter, this.pidY.pid.dFilter.delay_element_2@filter:L98, this.pidY.pid.dFilter.delay_element_2)",
               "file": "pid",
               "line": 96,
               "kind": "merge",
@@ -3723,18 +3802,6 @@
               "rate": []
             },
             {
-              "name": "this.pidX.pid.dFilter.a2@pid:L207?",
-              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.a2@filter:L83, this.pidX.pid.dFilter.a2)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
               "name": "this.pidX.pid.dFilter.b0@pid:L207?",
               "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b0@filter:L79, this.pidX.pid.dFilter.b0)",
               "file": "pid",
@@ -3759,8 +3826,8 @@
               "rate": []
             },
             {
-              "name": "this.pidX.pid.dFilter.b2@pid:L207?",
-              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b2@filter:L81, this.pidX.pid.dFilter.b2)",
+              "name": "this.pidX.pid.dFilter.b1@pid:L207?",
+              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b1@filter:L80, this.pidX.pid.dFilter.b1)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -3771,8 +3838,20 @@
               "rate": []
             },
             {
-              "name": "this.pidX.pid.dFilter.b1@pid:L207?",
-              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b1@filter:L80, this.pidX.pid.dFilter.b1)",
+              "name": "this.pidX.pid.dFilter.a2@pid:L207?",
+              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.a2@filter:L83, this.pidX.pid.dFilter.a2)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidX.pid.dFilter.b2@pid:L207?",
+              "expr": "ite(this.pidX.pid.enableDFilter@pid:L206, this.pidX.pid.dFilter.b2@filter:L81, this.pidX.pid.dFilter.b2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -3903,8 +3982,8 @@
               "rate": []
             },
             {
-              "name": "this.pidY.pid.dFilter.b0@pid:L207?",
-              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b0@filter:L79, this.pidY.pid.dFilter.b0)",
+              "name": "this.pidY.pid.dFilter.b2@pid:L207?",
+              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b2@filter:L81, this.pidY.pid.dFilter.b2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -3927,8 +4006,8 @@
               "rate": []
             },
             {
-              "name": "this.pidY.pid.dFilter.a1@pid:L207?",
-              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a1@filter:L82, this.pidY.pid.dFilter.a1)",
+              "name": "this.pidY.pid.dFilter.b0@pid:L207?",
+              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b0@filter:L79, this.pidY.pid.dFilter.b0)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -3951,20 +4030,8 @@
               "rate": []
             },
             {
-              "name": "this.pidY.pid.dFilter.b2@pid:L207?",
-              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.b2@filter:L81, this.pidY.pid.dFilter.b2)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
-              "name": "this.pidY.pid.dFilter.delay_element_2@pid:L207?",
-              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_2@filter:L85, this.pidY.pid.dFilter.delay_element_2)",
+              "name": "this.pidY.pid.dFilter.a1@pid:L207?",
+              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.a1@filter:L82, this.pidY.pid.dFilter.a1)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -3977,6 +4044,18 @@
             {
               "name": "this.pidY.pid.dFilter.delay_element_1@pid:L207?",
               "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_1@filter:L84, this.pidY.pid.dFilter.delay_element_1)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidY.pid.dFilter.delay_element_2@pid:L207?",
+              "expr": "ite(this.pidY.pid.enableDFilter@pid:L206, this.pidY.pid.dFilter.delay_element_2@filter:L85, this.pidY.pid.dFilter.delay_element_2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4083,32 +4162,8 @@
               "rate": []
             },
             {
-              "name": "this.pidZ.pid.dFilter.b1@pid:L207?",
-              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b1@filter:L80, this.pidZ.pid.dFilter.b1)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
-              "name": "this.pidZ.pid.dFilter.b0@pid:L207?",
-              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b0@filter:L79, this.pidZ.pid.dFilter.b0)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
-              "name": "this.pidZ.pid.dFilter.a1@pid:L207?",
-              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a1@filter:L82, this.pidZ.pid.dFilter.a1)",
+              "name": "this.pidZ.pid.dFilter.b2@pid:L207?",
+              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b2@filter:L81, this.pidZ.pid.dFilter.b2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4131,8 +4186,8 @@
               "rate": []
             },
             {
-              "name": "this.pidZ.pid.dFilter.b2@pid:L207?",
-              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b2@filter:L81, this.pidZ.pid.dFilter.b2)",
+              "name": "this.pidZ.pid.dFilter.b0@pid:L207?",
+              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b0@filter:L79, this.pidZ.pid.dFilter.b0)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4143,8 +4198,20 @@
               "rate": []
             },
             {
-              "name": "this.pidZ.pid.dFilter.delay_element_1@pid:L207?",
-              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_1@filter:L84, this.pidZ.pid.dFilter.delay_element_1)",
+              "name": "this.pidZ.pid.dFilter.b1@pid:L207?",
+              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.b1@filter:L80, this.pidZ.pid.dFilter.b1)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidZ.pid.dFilter.a1@pid:L207?",
+              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.a1@filter:L82, this.pidZ.pid.dFilter.a1)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4157,6 +4224,18 @@
             {
               "name": "this.pidZ.pid.dFilter.delay_element_2@pid:L207?",
               "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_2@filter:L85, this.pidZ.pid.dFilter.delay_element_2)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidZ.pid.dFilter.delay_element_1@pid:L207?",
+              "expr": "ite(this.pidZ.pid.enableDFilter@pid:L206, this.pidZ.pid.dFilter.delay_element_1@filter:L84, this.pidZ.pid.dFilter.delay_element_1)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4263,20 +4342,8 @@
               "rate": []
             },
             {
-              "name": "this.pidVX.pid.dFilter.b0@pid:L207?",
-              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b0@filter:L79, this.pidVX.pid.dFilter.b0)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
-              "name": "this.pidVX.pid.dFilter.a1@pid:L207?",
-              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a1@filter:L82, this.pidVX.pid.dFilter.a1)",
+              "name": "this.pidVX.pid.dFilter.a2@pid:L207?",
+              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a2@filter:L83, this.pidVX.pid.dFilter.a2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4299,8 +4366,8 @@
               "rate": []
             },
             {
-              "name": "this.pidVX.pid.dFilter.a2@pid:L207?",
-              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a2@filter:L83, this.pidVX.pid.dFilter.a2)",
+              "name": "this.pidVX.pid.dFilter.b0@pid:L207?",
+              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b0@filter:L79, this.pidVX.pid.dFilter.b0)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4313,6 +4380,18 @@
             {
               "name": "this.pidVX.pid.dFilter.b1@pid:L207?",
               "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.b1@filter:L80, this.pidVX.pid.dFilter.b1)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidVX.pid.dFilter.a1@pid:L207?",
+              "expr": "ite(this.pidVX.pid.enableDFilter@pid:L206, this.pidVX.pid.dFilter.a1@filter:L82, this.pidVX.pid.dFilter.a1)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4443,18 +4522,6 @@
               "rate": []
             },
             {
-              "name": "this.pidVY.pid.dFilter.b0@pid:L207?",
-              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b0@filter:L79, this.pidVY.pid.dFilter.b0)",
-              "file": "pid",
-              "line": 207,
-              "kind": "merge",
-              "owner": [
-                "L163",
-                0
-              ],
-              "rate": []
-            },
-            {
               "name": "this.pidVY.pid.dFilter.a1@pid:L207?",
               "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.a1@filter:L82, this.pidVY.pid.dFilter.a1)",
               "file": "pid",
@@ -4467,8 +4534,20 @@
               "rate": []
             },
             {
-              "name": "this.pidVY.pid.dFilter.b2@pid:L207?",
-              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b2@filter:L81, this.pidVY.pid.dFilter.b2)",
+              "name": "this.pidVY.pid.dFilter.b1@pid:L207?",
+              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b1@filter:L80, this.pidVY.pid.dFilter.b1)",
+              "file": "pid",
+              "line": 207,
+              "kind": "merge",
+              "owner": [
+                "L163",
+                0
+              ],
+              "rate": []
+            },
+            {
+              "name": "this.pidVY.pid.dFilter.b0@pid:L207?",
+              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b0@filter:L79, this.pidVY.pid.dFilter.b0)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4491,8 +4570,8 @@
               "rate": []
             },
             {
-              "name": "this.pidVY.pid.dFilter.b1@pid:L207?",
-              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b1@filter:L80, this.pidVY.pid.dFilter.b1)",
+              "name": "this.pidVY.pid.dFilter.b2@pid:L207?",
+              "expr": "ite(this.pidVY.pid.enableDFilter@pid:L206, this.pidVY.pid.dFilter.b2@filter:L81, this.pidVY.pid.dFilter.b2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4623,8 +4702,8 @@
               "rate": []
             },
             {
-              "name": "this.pidVZ.pid.dFilter.b2@pid:L207?",
-              "expr": "ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b2@filter:L81, this.pidVZ.pid.dFilter.b2)",
+              "name": "this.pidVZ.pid.dFilter.a2@pid:L207?",
+              "expr": "ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.a2@filter:L83, this.pidVZ.pid.dFilter.a2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -4671,8 +4750,8 @@
               "rate": []
             },
             {
-              "name": "this.pidVZ.pid.dFilter.a2@pid:L207?",
-              "expr": "ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.a2@filter:L83, this.pidVZ.pid.dFilter.a2)",
+              "name": "this.pidVZ.pid.dFilter.b2@pid:L207?",
+              "expr": "ite(this.pidVZ.pid.enableDFilter@pid:L206, this.pidVZ.pid.dFilter.b2@filter:L81, this.pidVZ.pid.dFilter.b2)",
               "file": "pid",
               "line": 207,
               "kind": "merge",
@@ -5146,7 +5225,7 @@
           ],
           "dynamics": {
             "model": "q0",
-            "states": 89,
+            "states": 53,
             "changed_rows": [
               "attitudeDesired.pitch",
               "attitudeDesired.roll",
@@ -5161,64 +5240,28 @@
               "pidYaw.integ",
               "pidYawRate.integ",
               "pidYawRate.prevMeasured",
-              "this.pidVX.pid.dFilter.a1",
-              "this.pidVX.pid.dFilter.a2",
-              "this.pidVX.pid.dFilter.b0",
-              "this.pidVX.pid.dFilter.b1",
-              "this.pidVX.pid.dFilter.b2",
               "this.pidVX.pid.dFilter.delay_element_1",
               "this.pidVX.pid.dFilter.delay_element_2",
-              "this.pidVX.pid.enableDFilter",
               "this.pidVX.pid.integ",
               "this.pidVX.pid.prevMeasured",
-              "this.pidVY.pid.dFilter.a1",
-              "this.pidVY.pid.dFilter.a2",
-              "this.pidVY.pid.dFilter.b0",
-              "this.pidVY.pid.dFilter.b1",
-              "this.pidVY.pid.dFilter.b2",
               "this.pidVY.pid.dFilter.delay_element_1",
               "this.pidVY.pid.dFilter.delay_element_2",
-              "this.pidVY.pid.enableDFilter",
               "this.pidVY.pid.integ",
               "this.pidVY.pid.prevMeasured",
-              "this.pidVZ.pid.dFilter.a1",
-              "this.pidVZ.pid.dFilter.a2",
-              "this.pidVZ.pid.dFilter.b0",
-              "this.pidVZ.pid.dFilter.b1",
-              "this.pidVZ.pid.dFilter.b2",
               "this.pidVZ.pid.dFilter.delay_element_1",
               "this.pidVZ.pid.dFilter.delay_element_2",
-              "this.pidVZ.pid.enableDFilter",
               "this.pidVZ.pid.integ",
               "this.pidVZ.pid.prevMeasured",
-              "this.pidX.pid.dFilter.a1",
-              "this.pidX.pid.dFilter.a2",
-              "this.pidX.pid.dFilter.b0",
-              "this.pidX.pid.dFilter.b1",
-              "this.pidX.pid.dFilter.b2",
               "this.pidX.pid.dFilter.delay_element_1",
               "this.pidX.pid.dFilter.delay_element_2",
-              "this.pidX.pid.enableDFilter",
               "this.pidX.pid.integ",
               "this.pidX.pid.prevMeasured",
-              "this.pidY.pid.dFilter.a1",
-              "this.pidY.pid.dFilter.a2",
-              "this.pidY.pid.dFilter.b0",
-              "this.pidY.pid.dFilter.b1",
-              "this.pidY.pid.dFilter.b2",
               "this.pidY.pid.dFilter.delay_element_1",
               "this.pidY.pid.dFilter.delay_element_2",
-              "this.pidY.pid.enableDFilter",
               "this.pidY.pid.integ",
               "this.pidY.pid.prevMeasured",
-              "this.pidZ.pid.dFilter.a1",
-              "this.pidZ.pid.dFilter.a2",
-              "this.pidZ.pid.dFilter.b0",
-              "this.pidZ.pid.dFilter.b1",
-              "this.pidZ.pid.dFilter.b2",
               "this.pidZ.pid.dFilter.delay_element_1",
               "this.pidZ.pid.dFilter.delay_element_2",
-              "this.pidZ.pid.enableDFilter",
               "this.pidZ.pid.integ",
               "this.pidZ.pid.prevMeasured"
             ],
@@ -5872,8 +5915,8 @@
         ]
       },
       {
-        "name": "this.pidVY.pid.dFilter.delay_element_2@pid:L96?",
-        "expr": "ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_2@filter:L98, this.pidVY.pid.dFilter.delay_element_2)",
+        "name": "this.pidVY.pid.dFilter.delay_element_1@pid:L96?",
+        "expr": "ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_1@filter:L99, this.pidVY.pid.dFilter.delay_element_1)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -5883,8 +5926,8 @@
         ]
       },
       {
-        "name": "this.pidVY.pid.dFilter.delay_element_1@pid:L96?",
-        "expr": "ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_1@filter:L99, this.pidVY.pid.dFilter.delay_element_1)",
+        "name": "this.pidVY.pid.dFilter.delay_element_2@pid:L96?",
+        "expr": "ite(this.pidVY.pid.enableDFilter, this.pidVY.pid.dFilter.delay_element_2@filter:L98, this.pidVY.pid.dFilter.delay_element_2)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -6290,8 +6333,8 @@
         ]
       },
       {
-        "name": "state_body_x@L115?",
-        "expr": "ite(tick(POSITION_RATE), state_body_x@position_controller_pid:L208, state_body_x)",
+        "name": "state_body_y@L115?",
+        "expr": "ite(tick(POSITION_RATE), state_body_y@position_controller_pid:L209, state_body_y)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6299,8 +6342,8 @@
         "rate": []
       },
       {
-        "name": "state_body_y@L115?",
-        "expr": "ite(tick(POSITION_RATE), state_body_y@position_controller_pid:L209, state_body_y)",
+        "name": "state_body_x@L115?",
+        "expr": "ite(tick(POSITION_RATE), state_body_x@position_controller_pid:L208, state_body_x)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6335,8 +6378,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.outI@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outI@pid:L116, this.pidVZ.pid.outI)",
+        "name": "this.pidVZ.pid.outP@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outP@pid:L72, this.pidVZ.pid.outP)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6353,26 +6396,44 @@
         "rate": []
       },
       {
+        "name": "this.pidVY.pid.outP@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.outP@pid:L72, this.pidVY.pid.outP)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVZ.pid.outI@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outI@pid:L116, this.pidVZ.pid.outI)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVX.pid.outI@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.outI@pid:L116, this.pidVX.pid.outI)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVX.setpoint@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVX.setpoint@position_controller_pid:L184, this.pidVX.setpoint)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidVY.pid.outD@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.outD@pid:L105, this.pidVY.pid.outD)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVZ.pid.outP@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outP@pid:L72, this.pidVZ.pid.outP)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVZ.setpoint@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.setpoint@position_controller_pid:L184, this.pidVZ.setpoint)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6398,26 +6459,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.outD@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outD@pid:L105, this.pidVZ.pid.outD)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVY.pid.outP@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.outP@pid:L72, this.pidVY.pid.outP)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVX.pid.outI@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.outI@pid:L116, this.pidVX.pid.outI)",
+        "name": "this.pidVZ.setpoint@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.setpoint@position_controller_pid:L184, this.pidVZ.setpoint)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6434,17 +6477,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVX.setpoint@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVX.setpoint@position_controller_pid:L184, this.pidVX.setpoint)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVY.pid.deriv@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.deriv@pid:L102?, this.pidVY.pid.deriv)",
+        "name": "this.pidVZ.pid.outD@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outD@pid:L105, this.pidVZ.pid.outD)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6461,8 +6495,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVX.pid.error@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.error@pid:L62, this.pidVX.pid.error)",
+        "name": "this.pidVY.pid.integ@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.integ@pid:L111?, this.pidVY.pid.integ)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6470,8 +6504,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.error@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.error@pid:L62, this.pidVZ.pid.error)",
+        "name": "this.pidVY.pid.error@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.error@pid:L62, this.pidVY.pid.error)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6479,8 +6513,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.deriv@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.deriv@pid:L102?, this.pidVZ.pid.deriv)",
+        "name": "attitudeDesired.roll@L115?",
+        "expr": "ite(tick(POSITION_RATE), attitudeDesired.roll@position_controller_pid:L254, attitudeDesired.roll)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6506,8 +6540,26 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.outFF@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outFF@pid:L119, this.pidVZ.pid.outFF)",
+        "name": "this.pidVZ.pid.deriv@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.deriv@pid:L102?, this.pidVZ.pid.deriv)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVY.pid.deriv@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.deriv@pid:L102?, this.pidVY.pid.deriv)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVX.pid.error@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.error@pid:L62, this.pidVX.pid.error)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6524,8 +6576,8 @@
         "rate": []
       },
       {
-        "name": "attitudeDesired.roll@L115?",
-        "expr": "ite(tick(POSITION_RATE), attitudeDesired.roll@position_controller_pid:L254, attitudeDesired.roll)",
+        "name": "this.pidVZ.pid.outFF@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outFF@pid:L119, this.pidVZ.pid.outFF)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6533,17 +6585,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVY.pid.integ@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.integ@pid:L111?, this.pidVY.pid.integ)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVY.pid.error@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.error@pid:L62, this.pidVY.pid.error)",
+        "name": "this.pidVZ.pid.error@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.error@pid:L62, this.pidVZ.pid.error)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6596,6 +6639,15 @@
         "rate": []
       },
       {
+        "name": "this.pidY.pid.outputLimit@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outputLimit@position_controller_pid:L197, this.pidY.pid.outputLimit)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidX.pid.outputLimit@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidX.pid.outputLimit@position_controller_pid:L196, this.pidX.pid.outputLimit)",
         "file": "",
@@ -6614,15 +6666,6 @@
         "rate": []
       },
       {
-        "name": "this.pidY.pid.outputLimit@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outputLimit@position_controller_pid:L197, this.pidY.pid.outputLimit)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "this.pidVY.pid.outputLimit@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.outputLimit@position_controller_pid:L240, this.pidVY.pid.outputLimit)",
         "file": "",
@@ -6632,8 +6675,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVZ.pid.outputLimit@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outputLimit@position_controller_pid:L242, this.pidVZ.pid.outputLimit)",
+        "name": "this.pidVX.pid.outputLimit@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.outputLimit@position_controller_pid:L239, this.pidVX.pid.outputLimit)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6641,8 +6684,8 @@
         "rate": []
       },
       {
-        "name": "this.pidVX.pid.outputLimit@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.outputLimit@position_controller_pid:L239, this.pidVX.pid.outputLimit)",
+        "name": "this.pidVZ.pid.outputLimit@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.outputLimit@position_controller_pid:L242, this.pidVZ.pid.outputLimit)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -6686,6 +6729,24 @@
         "rate": []
       },
       {
+        "name": "this.pidVZ.pid.dFilter.delay_element_2@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_2@pid:L96?, this.pidVZ.pid.dFilter.delay_element_2)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidVZ.pid.dFilter.delay_element_1@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_1@pid:L96?, this.pidVZ.pid.dFilter.delay_element_1)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidVY.pid.dFilter.delay_element_1@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidVY.pid.dFilter.delay_element_1@pid:L96?, this.pidVY.pid.dFilter.delay_element_1)",
         "file": "",
@@ -6706,24 +6767,6 @@
       {
         "name": "this.pidVX.pid.dFilter.delay_element_1@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidVX.pid.dFilter.delay_element_1@pid:L96?, this.pidVX.pid.dFilter.delay_element_1)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVZ.pid.dFilter.delay_element_1@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_1@pid:L96?, this.pidVZ.pid.dFilter.delay_element_1)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidVZ.pid.dFilter.delay_element_2@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidVZ.pid.dFilter.delay_element_2@pid:L96?, this.pidVZ.pid.dFilter.delay_element_2)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -7523,8 +7566,8 @@
         ]
       },
       {
-        "name": "pidRollRate.dFilter.delay_element_2@pid:L96?",
-        "expr": "ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_2@filter:L98, pidRollRate.dFilter.delay_element_2)",
+        "name": "pidRollRate.dFilter.delay_element_1@pid:L96?",
+        "expr": "ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_1@filter:L99, pidRollRate.dFilter.delay_element_1)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -7534,8 +7577,8 @@
         ]
       },
       {
-        "name": "pidRollRate.dFilter.delay_element_1@pid:L96?",
-        "expr": "ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_1@filter:L99, pidRollRate.dFilter.delay_element_1)",
+        "name": "pidRollRate.dFilter.delay_element_2@pid:L96?",
+        "expr": "ite(pidRollRate.enableDFilter, pidRollRate.dFilter.delay_element_2@filter:L98, pidRollRate.dFilter.delay_element_2)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -7963,8 +8006,8 @@
         ]
       },
       {
-        "name": "pidYawRate.dFilter.delay_element_2@pid:L96?",
-        "expr": "ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_2@filter:L98, pidYawRate.dFilter.delay_element_2)",
+        "name": "pidYawRate.dFilter.delay_element_1@pid:L96?",
+        "expr": "ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_1@filter:L99, pidYawRate.dFilter.delay_element_1)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -7974,8 +8017,8 @@
         ]
       },
       {
-        "name": "pidYawRate.dFilter.delay_element_1@pid:L96?",
-        "expr": "ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_1@filter:L99, pidYawRate.dFilter.delay_element_1)",
+        "name": "pidYawRate.dFilter.delay_element_2@pid:L96?",
+        "expr": "ite(pidYawRate.enableDFilter, pidYawRate.dFilter.delay_element_2@filter:L98, pidYawRate.dFilter.delay_element_2)",
         "file": "pid",
         "line": 96,
         "kind": "merge",
@@ -8247,8 +8290,8 @@
         "rate": []
       },
       {
-        "name": "r_roll@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), r_roll@L155, r_roll)",
+        "name": "accelz@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), accelz@L158, accelz)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8256,8 +8299,8 @@
         "rate": []
       },
       {
-        "name": "accelz@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), accelz@L158, accelz)",
+        "name": "r_roll@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), r_roll@L155, r_roll)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8292,8 +8335,8 @@
         "rate": []
       },
       {
-        "name": "cmd_pitch@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), cmd_pitch@L153, cmd_pitch)",
+        "name": "yawOutput@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), yawOutput@attitude_pid_controller:L153, yawOutput)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8301,8 +8344,8 @@
         "rate": []
       },
       {
-        "name": "yawOutput@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), yawOutput@attitude_pid_controller:L153, yawOutput)",
+        "name": "cmd_pitch@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), cmd_pitch@L153, cmd_pitch)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8328,8 +8371,8 @@
         "rate": []
       },
       {
-        "name": "pidYaw.outD@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outD@pid:L105, pidYaw.outD)",
+        "name": "pidYaw.outP@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outP@pid:L72, pidYaw.outP)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8346,8 +8389,8 @@
         "rate": []
       },
       {
-        "name": "pidYaw.outI@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outI@pid:L116, pidYaw.outI)",
+        "name": "pidYaw.outD@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outD@pid:L105, pidYaw.outD)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8355,8 +8398,8 @@
         "rate": []
       },
       {
-        "name": "pidYaw.outP@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outP@pid:L72, pidYaw.outP)",
+        "name": "pidYaw.outI@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.outI@pid:L116, pidYaw.outI)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8373,8 +8416,8 @@
         "rate": []
       },
       {
-        "name": "pidRoll.outI@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.outI@pid:L116, pidRoll.outI)",
+        "name": "pidYaw.error@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.error@pid:L65?, pidYaw.error)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8409,17 +8452,8 @@
         "rate": []
       },
       {
-        "name": "control->yaw@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), control->yaw@L149, control->yaw)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidYaw.error@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYaw.error@pid:L65?, pidYaw.error)",
+        "name": "pidRoll.outI@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.outI@pid:L116, pidRoll.outI)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8436,44 +8470,17 @@
         "rate": []
       },
       {
+        "name": "control->yaw@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), control->yaw@L149, control->yaw)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "pidRoll.integ@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidRoll.integ@pid:L111?, pidRoll.integ)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidPitch.outP@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.outP@pid:L72, pidPitch.outP)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidRoll.outFF@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.outFF@pid:L119, pidRoll.outFF)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidRoll.error@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.error@pid:L62, pidRoll.error)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidPitch.outD@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.outD@pid:L105, pidPitch.outD)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8490,15 +8497,6 @@
         "rate": []
       },
       {
-        "name": "control->roll@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), control->roll@attitude_pid_controller:L195, control->roll)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "pidRoll.deriv@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidRoll.deriv@pid:L102?, pidRoll.deriv)",
         "file": "",
@@ -8508,8 +8506,62 @@
         "rate": []
       },
       {
+        "name": "pidRoll.outFF@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.outFF@pid:L119, pidRoll.outFF)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitch.outP@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.outP@pid:L72, pidPitch.outP)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidRoll.error@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.error@pid:L62, pidRoll.error)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "control->roll@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), control->roll@attitude_pid_controller:L195, control->roll)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitch.outD@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.outD@pid:L105, pidPitch.outD)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "actuatorThrust@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), actuatorThrust@L121φ, actuatorThrust@L115?)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitch.deriv@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.deriv@pid:L102?, pidPitch.deriv)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8535,8 +8587,8 @@
         "rate": []
       },
       {
-        "name": "pidPitch.deriv@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.deriv@pid:L102?, pidPitch.deriv)",
+        "name": "pidPitch.integ@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.integ@pid:L111?, pidPitch.integ)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8553,26 +8605,8 @@
         "rate": []
       },
       {
-        "name": "pidPitch.integ@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.integ@pid:L111?, pidPitch.integ)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "control->pitch@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), control->pitch@attitude_pid_controller:L196, control->pitch)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidYawRate.outP@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.outP@pid:L72, pidYawRate.outP)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8589,8 +8623,8 @@
         "rate": []
       },
       {
-        "name": "pidRoll.desired@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.desired@pid:L161, pidRoll.desired)",
+        "name": "pidYawRate.outP@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.outP@pid:L72, pidYawRate.outP)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8616,8 +8650,26 @@
         "rate": []
       },
       {
-        "name": "pidYawRate.outFF@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.outFF@pid:L119, pidYawRate.outFF)",
+        "name": "pidRoll.desired@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.desired@pid:L161, pidRoll.desired)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidYawRate.deriv@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.deriv@pid:L102?, pidYawRate.deriv)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidYawRate.integ@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.integ@pid:L111?, pidYawRate.integ)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8643,24 +8695,6 @@
         "rate": []
       },
       {
-        "name": "pidYawRate.integ@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.integ@pid:L111?, pidYawRate.integ)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidRollRate.outD@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.outD@pid:L105, pidRollRate.outD)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "pidYawRate.error@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.error@pid:L62, pidYawRate.error)",
         "file": "",
@@ -8679,8 +8713,8 @@
         "rate": []
       },
       {
-        "name": "pidYawRate.deriv@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.deriv@pid:L102?, pidYawRate.deriv)",
+        "name": "pidYawRate.outFF@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.outFF@pid:L119, pidYawRate.outFF)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8697,26 +8731,8 @@
         "rate": []
       },
       {
-        "name": "pidPitchRate.outI@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.outI@pid:L116, pidPitchRate.outI)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidRollRate.integ@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.integ@pid:L111?, pidRollRate.integ)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "rateDesired.pitch@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), rateDesired.pitch@L137φ, rateDesired.pitch)",
+        "name": "pidRollRate.outD@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.outD@pid:L105, pidRollRate.outD)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8733,6 +8749,24 @@
         "rate": []
       },
       {
+        "name": "pidRollRate.outFF@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.outFF@pid:L119, pidRollRate.outFF)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidRollRate.integ@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.integ@pid:L111?, pidRollRate.integ)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "pidRollRate.deriv@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.deriv@pid:L102?, pidRollRate.deriv)",
         "file": "",
@@ -8742,8 +8776,17 @@
         "rate": []
       },
       {
-        "name": "pidRollRate.error@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.error@pid:L62, pidRollRate.error)",
+        "name": "rateDesired.pitch@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), rateDesired.pitch@L137φ, rateDesired.pitch)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitchRate.outI@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.outI@pid:L116, pidPitchRate.outI)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8760,26 +8803,8 @@
         "rate": []
       },
       {
-        "name": "pidRollRate.outFF@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.outFF@pid:L119, pidRollRate.outFF)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidPitchRate.integ@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.integ@pid:L111?, pidPitchRate.integ)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "pidYawRate.desired@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.desired@pid:L161, pidYawRate.desired)",
+        "name": "pidRollRate.error@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.error@pid:L62, pidRollRate.error)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8796,15 +8821,6 @@
         "rate": []
       },
       {
-        "name": "pidPitchRate.deriv@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.deriv@pid:L102?, pidPitchRate.deriv)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "pidPitchRate.error@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.error@pid:L62, pidPitchRate.error)",
         "file": "",
@@ -8814,8 +8830,26 @@
         "rate": []
       },
       {
-        "name": "pidRollRate.desired@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.desired@pid:L161, pidRollRate.desired)",
+        "name": "pidYawRate.desired@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.desired@pid:L161, pidYawRate.desired)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitchRate.integ@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.integ@pid:L111?, pidPitchRate.integ)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidPitchRate.deriv@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.deriv@pid:L102?, pidPitchRate.deriv)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8825,6 +8859,15 @@
       {
         "name": "pidYaw.prevMeasured@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidYaw.prevMeasured@pid:L142, pidYaw.prevMeasured)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidRollRate.desired@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRollRate.desired@pid:L161, pidRollRate.desired)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8859,8 +8902,8 @@
         "rate": []
       },
       {
-        "name": "attitudeDesired.pitch@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), attitudeDesired.pitch@L124φ, attitudeDesired.pitch@L115?)",
+        "name": "pidPitch.prevMeasured@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.prevMeasured@pid:L142, pidPitch.prevMeasured)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8868,8 +8911,8 @@
         "rate": []
       },
       {
-        "name": "pidPitch.prevMeasured@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.prevMeasured@pid:L142, pidPitch.prevMeasured)",
+        "name": "attitudeDesired.pitch@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), attitudeDesired.pitch@L124φ, attitudeDesired.pitch@L115?)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8922,15 +8965,6 @@
         "rate": []
       },
       {
-        "name": "pidRoll.dFilter.delay_element_1@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_1@pid:L96?, pidRoll.dFilter.delay_element_1)",
-        "file": "",
-        "line": 119,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "pidRoll.dFilter.delay_element_2@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_2@pid:L96?, pidRoll.dFilter.delay_element_2)",
         "file": "",
@@ -8940,8 +8974,8 @@
         "rate": []
       },
       {
-        "name": "pidPitch.dFilter.delay_element_2@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.dFilter.delay_element_2@pid:L96?, pidPitch.dFilter.delay_element_2)",
+        "name": "pidRoll.dFilter.delay_element_1@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidRoll.dFilter.delay_element_1@pid:L96?, pidRoll.dFilter.delay_element_1)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8958,8 +8992,8 @@
         "rate": []
       },
       {
-        "name": "pidYawRate.dFilter.delay_element_1@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_1@pid:L96?, pidYawRate.dFilter.delay_element_1)",
+        "name": "pidPitch.dFilter.delay_element_2@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitch.dFilter.delay_element_2@pid:L96?, pidPitch.dFilter.delay_element_2)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8969,6 +9003,15 @@
       {
         "name": "pidYawRate.dFilter.delay_element_2@L119?",
         "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_2@pid:L96?, pidYawRate.dFilter.delay_element_2)",
+        "file": "",
+        "line": 119,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "pidYawRate.dFilter.delay_element_1@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidYawRate.dFilter.delay_element_1@pid:L96?, pidYawRate.dFilter.delay_element_1)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -8994,8 +9037,8 @@
         "rate": []
       },
       {
-        "name": "pidPitchRate.dFilter.delay_element_1@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_1@pid:L96?, pidPitchRate.dFilter.delay_element_1)",
+        "name": "pidPitchRate.dFilter.delay_element_2@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_2@pid:L96?, pidPitchRate.dFilter.delay_element_2)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -9003,8 +9046,8 @@
         "rate": []
       },
       {
-        "name": "pidPitchRate.dFilter.delay_element_2@L119?",
-        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_2@pid:L96?, pidPitchRate.dFilter.delay_element_2)",
+        "name": "pidPitchRate.dFilter.delay_element_1@L119?",
+        "expr": "ite(tick(ATTITUDE_RATE), pidPitchRate.dFilter.delay_element_1@pid:L96?, pidPitchRate.dFilter.delay_element_1)",
         "file": "",
         "line": 119,
         "kind": "merge",
@@ -9043,8 +9086,8 @@
         ]
       },
       {
-        "name": "this.pidZ.setpoint@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidZ.setpoint@position_controller_pid:L184, this.pidZ.setpoint)",
+        "name": "this.pidZ.pid.outI@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.outI@pid:L116, this.pidZ.pid.outI)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9061,8 +9104,8 @@
         "rate": []
       },
       {
-        "name": "this.pidZ.pid.outI@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.outI@pid:L116, this.pidZ.pid.outI)",
+        "name": "this.pidZ.setpoint@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidZ.setpoint@position_controller_pid:L184, this.pidZ.setpoint)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9115,15 +9158,6 @@
         "rate": []
       },
       {
-        "name": "this.pidZ.pid.deriv@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.deriv@pid:L102?, this.pidZ.pid.deriv)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "this.pidZ.pid.error@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.error@pid:L62, this.pidZ.pid.error)",
         "file": "",
@@ -9142,53 +9176,17 @@
         "rate": []
       },
       {
+        "name": "this.pidZ.pid.deriv@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.deriv@pid:L102?, this.pidZ.pid.deriv)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidZ.pid.prevMeasured@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidZ.pid.prevMeasured@pid:L142, this.pidZ.pid.prevMeasured)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidY.setpoint@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.setpoint@position_controller_pid:L184, this.pidY.setpoint)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidY.pid.outD@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outD@pid:L105, this.pidY.pid.outD)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidX.pid.outP@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.outP@pid:L72, this.pidX.pid.outP)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidX.pid.outD@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.outD@pid:L105, this.pidX.pid.outD)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidY.pid.outP@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outP@pid:L72, this.pidY.pid.outP)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9214,8 +9212,53 @@
         "rate": []
       },
       {
+        "name": "this.pidX.pid.outD@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.outD@pid:L105, this.pidX.pid.outD)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidY.pid.outD@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outD@pid:L105, this.pidY.pid.outD)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidY.pid.outI@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outI@pid:L116, this.pidY.pid.outI)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidX.pid.outP@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.outP@pid:L72, this.pidX.pid.outP)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidY.setpoint@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.setpoint@position_controller_pid:L184, this.pidY.setpoint)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidY.pid.outP@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.outP@pid:L72, this.pidY.pid.outP)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9241,15 +9284,6 @@
         "rate": []
       },
       {
-        "name": "this.pidX.pid.desired@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.desired@pid:L161, this.pidX.pid.desired)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "this.pidY.pid.desired@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidY.pid.desired@pid:L161, this.pidY.pid.desired)",
         "file": "",
@@ -9259,8 +9293,26 @@
         "rate": []
       },
       {
+        "name": "this.pidX.pid.desired@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.desired@pid:L161, this.pidX.pid.desired)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidX.pid.dFilter.delay_element_2@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidX.pid.dFilter.delay_element_2@pid:L96?, this.pidX.pid.dFilter.delay_element_2)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
+        "name": "this.pidY.pid.dFilter.delay_element_2@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.dFilter.delay_element_2@pid:L96?, this.pidY.pid.dFilter.delay_element_2)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9286,24 +9338,6 @@
         "rate": []
       },
       {
-        "name": "this.pidY.pid.dFilter.delay_element_2@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.dFilter.delay_element_2@pid:L96?, this.pidY.pid.dFilter.delay_element_2)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
-        "name": "this.pidY.pid.integ@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.integ@pid:L111?, this.pidY.pid.integ)",
-        "file": "",
-        "line": 115,
-        "kind": "merge",
-        "owner": null,
-        "rate": []
-      },
-      {
         "name": "this.pidX.pid.deriv@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidX.pid.deriv@pid:L102?, this.pidX.pid.deriv)",
         "file": "",
@@ -9313,8 +9347,8 @@
         "rate": []
       },
       {
-        "name": "this.pidX.pid.integ@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.integ@pid:L111?, this.pidX.pid.integ)",
+        "name": "this.pidY.pid.error@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.error@pid:L62, this.pidY.pid.error)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9331,6 +9365,15 @@
         "rate": []
       },
       {
+        "name": "this.pidY.pid.integ@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.integ@pid:L111?, this.pidY.pid.integ)",
+        "file": "",
+        "line": 115,
+        "kind": "merge",
+        "owner": null,
+        "rate": []
+      },
+      {
         "name": "this.pidY.pid.deriv@L115?",
         "expr": "ite(tick(POSITION_RATE), this.pidY.pid.deriv@pid:L102?, this.pidY.pid.deriv)",
         "file": "",
@@ -9340,8 +9383,8 @@
         "rate": []
       },
       {
-        "name": "this.pidY.pid.error@L115?",
-        "expr": "ite(tick(POSITION_RATE), this.pidY.pid.error@pid:L62, this.pidY.pid.error)",
+        "name": "this.pidX.pid.integ@L115?",
+        "expr": "ite(tick(POSITION_RATE), this.pidX.pid.integ@pid:L111?, this.pidX.pid.integ)",
         "file": "",
         "line": 115,
         "kind": "merge",
@@ -9782,6 +9825,11 @@
       "kind": "if",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -9834,7 +9882,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -9944,6 +9998,11 @@
       "kind": "if",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -9996,7 +10055,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -10011,84 +10076,6 @@
         }
       ],
       "id": "S3"
-    },
-    {
-      "name": "if[this.pidVZ.pid.enableDFilter]",
-      "kind": "if",
-      "locations": [
-        "q100",
-        "q102",
-        "q104",
-        "q106",
-        "q107",
-        "q120",
-        "q122",
-        "q124",
-        "q126",
-        "q128",
-        "q20",
-        "q21",
-        "q24",
-        "q25",
-        "q28",
-        "q29",
-        "q32",
-        "q33",
-        "q34",
-        "q35",
-        "q40",
-        "q41",
-        "q42",
-        "q66",
-        "q67",
-        "q70",
-        "q71",
-        "q74",
-        "q75",
-        "q78",
-        "q79",
-        "q82",
-        "q83",
-        "q84",
-        "q98"
-      ],
-      "regions": [
-        {
-          "side": "true",
-          "guard": "this.pidVZ.pid.enableDFilter",
-          "value": "this.pidVZ.pid.dFilter.b0*(-100.000002235174*state->velocity.z - this.pidVZ.pid.dFilter.a1*this.pidVZ.pid.dFilter.delay_element_1 - this.pidVZ.pid.dFilter.a2*this.pidVZ.pid.dFilter.delay_element_2 + 100.000002235174*this.pidVZ.pid.prevMeasured) + this.pidVZ.pid.dFilter.b1*this.pidVZ.pid.dFilter.delay_element_1 + this.pidVZ.pid.dFilter.b2*this.pidVZ.pid.dFilter.delay_element_2"
-        },
-        {
-          "side": "false",
-          "guard": "~this.pidVZ.pid.enableDFilter",
-          "value": "-100.000002235174*state->velocity.z + 100.000002235174*this.pidVZ.pid.prevMeasured"
-        }
-      ],
-      "id": "S4"
-    },
-    {
-      "name": "if[this.pidZ.pid.enableDFilter]",
-      "kind": "if",
-      "locations": [
-        "q106",
-        "q32",
-        "q34",
-        "q41",
-        "q82"
-      ],
-      "regions": [
-        {
-          "side": "true",
-          "guard": "this.pidZ.pid.enableDFilter",
-          "value": "this.pidZ.pid.dFilter.b0*(-100.000002235174*state->position.z - this.pidZ.pid.dFilter.a1*this.pidZ.pid.dFilter.delay_element_1 - this.pidZ.pid.dFilter.a2*this.pidZ.pid.dFilter.delay_element_2 + 100.000002235174*this.pidZ.pid.prevMeasured) + this.pidZ.pid.dFilter.b1*this.pidZ.pid.dFilter.delay_element_1 + this.pidZ.pid.dFilter.b2*this.pidZ.pid.dFilter.delay_element_2"
-        },
-        {
-          "side": "false",
-          "guard": "~this.pidZ.pid.enableDFilter",
-          "value": "-100.000002235174*state->position.z + 100.000002235174*this.pidZ.pid.prevMeasured"
-        }
-      ],
-      "id": "S5"
     },
     {
       "name": "sat[((((0 + this.pidVX.pid.outP@pid:L72) + this.pidVX.pid.outD@pid:L105) + this.pidVX.pid.outI@pid:L116) + this.pidVX.pid.outFF@pid:L119)]",
@@ -10127,7 +10114,7 @@
           "value": "22.0000004768372"
         }
       ],
-      "id": "S6"
+      "id": "S4"
     },
     {
       "name": "sat[((((0 + this.pidVY.pid.outP@pid:L72) + this.pidVY.pid.outD@pid:L105) + this.pidVY.pid.outI@pid:L116) + this.pidVY.pid.outFF@pid:L119)]",
@@ -10166,7 +10153,7 @@
           "value": "22.0000004768372"
         }
       ],
-      "id": "S7"
+      "id": "S5"
     },
     {
       "name": "sat[((((0 + this.pidVZ.pid.outP@pid:L72) + this.pidVZ.pid.outD@pid:L105) + this.pidVZ.pid.outI@pid:L116) + this.pidVZ.pid.outFF@pid:L119)]",
@@ -10260,7 +10247,7 @@
           "value": "32.7675000000000"
         }
       ],
-      "id": "S8"
+      "id": "S6"
     },
     {
       "name": "sat[((((0 + this.pidX.pid.outP@pid:L72) + this.pidX.pid.outD@pid:L105) + this.pidX.pid.outI@pid:L116) + this.pidX.pid.outFF@pid:L119)]",
@@ -10286,7 +10273,7 @@
           "value": "1.10000002384186"
         }
       ],
-      "id": "S9"
+      "id": "S7"
     },
     {
       "name": "sat[((((0 + this.pidY.pid.outP@pid:L72) + this.pidY.pid.outD@pid:L105) + this.pidY.pid.outI@pid:L116) + this.pidY.pid.outFF@pid:L119)]",
@@ -10312,7 +10299,7 @@
           "value": "1.10000002384186"
         }
       ],
-      "id": "S10"
+      "id": "S8"
     },
     {
       "name": "sat[((((0 + this.pidZ.pid.outP@pid:L72) + this.pidZ.pid.outD@pid:L105) + this.pidZ.pid.outI@pid:L116) + this.pidZ.pid.outFF@pid:L119)]",
@@ -10346,7 +10333,7 @@
           "value": "1.10000002384186"
         }
       ],
-      "id": "S11"
+      "id": "S9"
     },
     {
       "name": "sat[actuatorThrust@position_controller_pid:L262?]",
@@ -10440,7 +10427,7 @@
           "value": "65535.0000000000"
         }
       ],
-      "id": "S12"
+      "id": "S10"
     },
     {
       "name": "sat[attitudeDesired.pitch@position_controller_pid:L251]",
@@ -10479,7 +10466,7 @@
           "value": "20.0000000000000"
         }
       ],
-      "id": "S13"
+      "id": "S11"
     },
     {
       "name": "sat[attitudeDesired.roll@position_controller_pid:L252]",
@@ -10518,7 +10505,7 @@
           "value": "20.0000000000000"
         }
       ],
-      "id": "S14"
+      "id": "S12"
     },
     {
       "name": "sat[int16(ite((pidPitchRate.outputLimit != 0), constrain(((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119), -pidPitchRate.outputLimit, pidPitchRate.outputLimit), ((((0 + pidPitchRate.outP@pid:L72) + pidPitchRate.outD@pid:L105) + pidPitchRate.outI@pid:L116) + pidPitchRate.outFF@pid:L119)))]",
@@ -10607,7 +10594,7 @@
           "value": "32767.0000000000"
         }
       ],
-      "id": "S15"
+      "id": "S13"
     },
     {
       "name": "sat[int16(ite((pidRollRate.outputLimit != 0), constrain(((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119), -pidRollRate.outputLimit, pidRollRate.outputLimit), ((((0 + pidRollRate.outP@pid:L72) + pidRollRate.outD@pid:L105) + pidRollRate.outI@pid:L116) + pidRollRate.outFF@pid:L119)))]",
@@ -10696,13 +10683,18 @@
           "value": "32767.0000000000"
         }
       ],
-      "id": "S16"
+      "id": "S14"
     },
     {
       "name": "sat[int16(ite((pidYawRate.outputLimit != 0), constrain(((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119), -pidYawRate.outputLimit, pidYawRate.outputLimit), ((((0 + pidYawRate.outP@pid:L72) + pidYawRate.outD@pid:L105) + pidYawRate.outI@pid:L116) + pidYawRate.outFF@pid:L119)))]",
       "kind": "sat",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -10755,7 +10747,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -10774,7 +10772,7 @@
           "value": "32767.0000000000"
         }
       ],
-      "id": "S17"
+      "id": "S15"
     },
     {
       "name": "sat[pidPitch.integ@pid:L108]",
@@ -10863,7 +10861,7 @@
           "value": "20.0000000000000"
         }
       ],
-      "id": "S18"
+      "id": "S16"
     },
     {
       "name": "sat[pidPitchRate.integ@pid:L108]",
@@ -10952,7 +10950,7 @@
           "value": "33.2999992370605"
         }
       ],
-      "id": "S19"
+      "id": "S17"
     },
     {
       "name": "sat[pidRoll.integ@pid:L108]",
@@ -11041,7 +11039,7 @@
           "value": "20.0000000000000"
         }
       ],
-      "id": "S20"
+      "id": "S18"
     },
     {
       "name": "sat[pidRollRate.integ@pid:L108]",
@@ -11130,13 +11128,18 @@
           "value": "33.2999992370605"
         }
       ],
-      "id": "S21"
+      "id": "S19"
     },
     {
       "name": "sat[pidYaw.integ@pid:L108]",
       "kind": "sat",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -11189,7 +11192,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -11208,13 +11217,18 @@
           "value": "360.000000000000"
         }
       ],
-      "id": "S22"
+      "id": "S20"
     },
     {
       "name": "sat[pidYawRate.integ@pid:L108]",
       "kind": "sat",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -11267,7 +11281,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -11286,7 +11306,7 @@
           "value": "166.699996948242"
         }
       ],
-      "id": "S23"
+      "id": "S21"
     },
     {
       "name": "sat[this.pidVX.pid.integ@pid:L108]",
@@ -11375,7 +11395,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S24"
+      "id": "S22"
     },
     {
       "name": "sat[this.pidVY.pid.integ@pid:L108]",
@@ -11464,7 +11484,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S25"
+      "id": "S23"
     },
     {
       "name": "sat[this.pidVZ.pid.integ@pid:L108]",
@@ -11588,7 +11608,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S26"
+      "id": "S24"
     },
     {
       "name": "sat[this.pidX.pid.integ@pid:L108]",
@@ -11614,7 +11634,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S27"
+      "id": "S25"
     },
     {
       "name": "sat[this.pidY.pid.integ@pid:L108]",
@@ -11640,7 +11660,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S28"
+      "id": "S26"
     },
     {
       "name": "sat[this.pidZ.pid.integ@pid:L108]",
@@ -11674,7 +11694,7 @@
           "value": "5000.00000000000"
         }
       ],
-      "id": "S29"
+      "id": "S27"
     },
     {
       "name": "wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))]",
@@ -11721,13 +11741,18 @@
           "value": "attitudeDesired.yaw + 0.0020000000949949*setpoint->attitudeRate.yaw + 360"
         }
       ],
-      "id": "S30"
+      "id": "S28"
     },
     {
       "name": "wrap[attitudeDesired.yaw@L87φ]",
       "kind": "wrap",
       "locations": [
         "q10",
+        "q101",
+        "q103",
+        "q105",
+        "q108",
+        "q109",
         "q11",
         "q111",
         "q113",
@@ -11780,7 +11805,13 @@
         "q81",
         "q85",
         "q86",
-        "q87"
+        "q87",
+        "q89",
+        "q91",
+        "q93",
+        "q95",
+        "q97",
+        "q99"
       ],
       "regions": [
         {
@@ -11799,7 +11830,7 @@
           "value": "wrap[(attitudeDesired.yaw + (setpoint->attitudeRate.yaw * ATTITUDE_UPDATE_DT))] + 360"
         }
       ],
-      "id": "S31"
+      "id": "S29"
     }
   ],
   "reachable_modes_only": true,
@@ -11881,10 +11912,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12030,10 +12061,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12177,10 +12208,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12324,10 +12355,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12471,10 +12502,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12618,10 +12649,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -12770,9 +12801,9 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "init > extRxDecodeChannels > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
         "extRxInit > extRxDecodeChannels > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -12785,11 +12816,11 @@
         "manualDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -12942,9 +12973,9 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "init > extRxDecodeChannels > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
         "extRxInit > extRxDecodeChannels > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -12957,11 +12988,11 @@
         "manualDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -13107,12 +13138,12 @@
         "init > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13254,12 +13285,12 @@
         "init > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13403,10 +13434,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13550,10 +13581,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13697,10 +13728,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13844,10 +13875,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -13991,10 +14022,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -14138,10 +14169,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -14285,15 +14316,15 @@
         "init > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "init > crtpCommanderHighLevelGetSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "manualDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > positionDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -14376,8 +14407,8 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
@@ -14388,8 +14419,8 @@
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -14605,15 +14636,15 @@
         "init > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "init > crtpCommanderHighLevelGetSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "manualDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "altHoldDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > positionDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -14696,8 +14727,8 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
@@ -14708,8 +14739,8 @@
         "cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "velocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "positionDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
-        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "fullStateDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
+        "zDistanceDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
         "legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint > supervisorOverrideSetpoint:supervisorStateWarningLevelOut",
@@ -14927,10 +14958,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15140,10 +15171,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15351,10 +15382,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15498,10 +15529,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15645,10 +15676,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15792,10 +15823,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -15939,10 +15970,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16086,10 +16117,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16233,10 +16264,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16380,10 +16411,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16527,10 +16558,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16674,10 +16705,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16821,10 +16852,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -16968,10 +16999,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17115,10 +17146,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17262,10 +17293,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17409,10 +17440,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17556,10 +17587,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17703,10 +17734,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -17850,10 +17881,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -18010,10 +18041,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyHoverDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
@@ -18094,10 +18125,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]
@@ -18254,10 +18285,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyHoverDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
@@ -18338,10 +18369,10 @@
         "crtpCommanderGenericDecodeSetpoint > manualDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > cppmEmuDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > altHoldDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > velocityDecoder > crtpCommanderRpytDecodeSetpoint",
-        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > positionDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > zDistanceDecoder > crtpCommanderRpytDecodeSetpoint",
+        "crtpCommanderGenericDecodeSetpoint > fullStateDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyVelocityDecoder > crtpCommanderRpytDecodeSetpoint",
         "crtpCommanderGenericDecodeSetpoint > legacyZDistanceDecoder > crtpCommanderRpytDecodeSetpoint"
       ]

@@ -43,6 +43,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import itertools
 import random
 import re
 import signal
@@ -150,11 +152,63 @@ class Linear:
         syms = set().union(*(e.free_symbols for e in list(self.A) + list(self.C)))
         return sorted(str(s) for s in syms)
 
+    def linear_side(self) -> dict[str, sp.Expr]:
+        """Every row with each saturation on its linear side (wrap: no wrap; a data-dependent
+        branch: its else side), the sites substituted in evaluation order."""
+        sub: dict = {}
+        for x in self.sites:
+            v = x.arg if x.kind in ("sat", "wrap") else x.b
+            sub[x.sym] = v.xreplace(sub) if v is not None else x.sym
+        return {r: self.exprs[r].xreplace(sub) for r in self.states + self.outputs if r in self.exprs}
+
+    def park(self) -> dict:
+        """The LTI model of Park et al. (TACAS'17 §3) for this location and tick: all saturations
+        on their linear side, x' = A x + B u + ex, y = C x + D u + ey. (Computed once.)"""
+        if getattr(self, "_park", None) is not None:
+            return self._park
+        S = [sp.Symbol(p, real=True) for p in self.states]
+        U = [sp.Symbol(u, real=True) for u in self.inputs]
+        col = {v: i for i, v in enumerate(S + U)}
+        zero = {v: 0 for v in S + U}
+        e = self.linear_side()
+
+        def row(ex):
+            """Coefficients of an affine expression: read off the expanded terms; a term whose
+            coefficient depends on another variable (not affine) falls back to derivatives."""
+            if ex is sp.nan:
+                return [sp.nan] * len(col), sp.nan
+            coef, off = [sp.Integer(0)] * len(col), sp.Integer(0)
+            for k, c in sp.expand(ex).as_coefficients_dict().items():
+                if k == 1:
+                    off += c
+                elif k in col:
+                    coef[col[k]] += c
+                else:                                          # not a plain `number * variable`
+                    return [sp.diff(ex, v) for v in S + U], ex.subs(zero)
+            return coef, off
+
+        def rows(names):
+            M, N, off = [], [], []
+            for n in names:
+                c, o = row(e.get(n, sp.nan))
+                M.append(c[:len(S)]); N.append(c[len(S):]); off.append(o)
+            return M, N, off
+        A, B, ex = rows(self.states)
+        C, D, ey = rows(self.outputs)
+        self._park = {"A": A, "B": B, "C": C, "D": D, "ex": ex, "ey": ey}
+        return self._park
+
     def to_dict(self) -> dict:
         def mat(m):
             return [[_num(x) for x in m.row(i)] for i in range(m.rows)]
+        pk = self.park()
         return {"location": self.location, "tick": self.tick, "states": self.states,
                 "inputs": self.inputs, "outputs": self.outputs,
+                "park": {"form": "all saturations on their linear side: x' = A x + B u + ex, y = C x + D u + ey",
+                         **{k: [[_num(x) for x in r] for r in pk[k]] for k in ("A", "B", "C", "D")},
+                         "ex": [_num(x) for x in pk["ex"]], "ey": [_num(x) for x in pk["ey"]]},
+                "pwa": "saturations as sites: x' = A x + B u + G s + ex, y = C x + D u + Gy s + ey, "
+                       "s = sat(...) per site",
                 "A": mat(self.A), "B": mat(self.B), "C": mat(self.C), "D": mat(self.D),
                 "ex": [_num(x) for x in self.ex], "ey": [_num(x) for x in self.ey],
                 "nonlinear_input_terms": {k: str(v) for k, v in {**self.nx, **self.ny}.items()},
@@ -192,6 +246,26 @@ def tick_maps(a: Automaton, consts: dict[str, float]) -> list[TickMap]:
     return maps
 
 
+def phase_maps(a: Automaton, consts: dict[str, float]) -> list[TickMap]:
+    """The rate pattern of every call of the step function, one per phase j = step mod L
+    (L = lcm of the rate periods in main-loop steps), j = 0 .. L-1; calls where no rate fires
+    get the pattern 'none'. From RATE_DO_EXECUTE: rate R fires when step % (main / R) == 0."""
+    if any(t["form"] == "early return" for t in a.timing):
+        raise Unsupported("early-return rate gates: phases not supported")
+    rates = sorted({t["rate"] for t in a.timing if t["form"] == "block"})
+    if not rates:
+        return [TickMap("step", frozenset(), 0)]
+    main = consts["RATE_MAIN_LOOP"]
+    periods = {r: int(round(main / consts[r])) for r in rates}
+    L = math.lcm(*periods.values())
+    out = []
+    for j in range(L):
+        step = j or L                                    # a step with phase j (steps start at 1)
+        fired = frozenset(r for r in rates if step % periods[r] == 0)
+        out.append(TickMap("+".join(sorted(fired)) or "none", fired, step))
+    return out
+
+
 # ---------------------------------------------------------------- translation to sympy
 class Translator:
     def __init__(self, q: Location, a: Automaton, values: dict[str, float], tick: TickMap,
@@ -199,12 +273,14 @@ class Translator:
         self.defs = {d.name: d.expr for d in q.flow.defs}
         self.constant = constant              # state not written in this location
         self.decided_by: dict[str, float] = {}   # constants that decided a branch
-        self.inputs, self.state = set(a.inputs), set(a.state)
+        self.inputs, self.state, self.held = set(a.inputs), set(a.state), set(a.held)
         self.values, self.tick, self.frozen = values, tick, frozen
         self.memo: dict[str, sp.Expr] = {}
         self.region: dict[str, tuple] = {}
         self.sites: dict[str, Site] = {}          # in creation order (arguments before uses)
         self.quant: set = set()               # SSA names / exprs passing through int16 casts
+        self.expr_fns = q.flow.expr_fns
+        self.bound: list[dict] = []
 
     def symbol(self, path: str) -> sp.Symbol:
         return sp.Symbol(path, real=True)
@@ -220,10 +296,12 @@ class Translator:
         return self.memo[name]
 
     def path(self, p: str):
+        if self.bound and p in self.bound[-1]:            # a parameter of an expanded function
+            return self.bound[-1][p]
         if p in self.frozen:
             return sp.Float(self.frozen[p])
-        if p in self.inputs or p in self.state:
-            return self.symbol(p)
+        if p in self.inputs or p in self.state or p in self.held:
+            return self.symbol(p)                         # held: a value written by an earlier call
         if p in ("true", "false"):
             return sp.true if p == "true" else sp.false
         if p in self.values:
@@ -366,6 +444,17 @@ class Translator:
             return _FUNCS[name](*xs)
         if not args and name + "()" in self.values:       # pure getter of a parameter
             return sp.Float(self.values[name + "()"])
+        if name in self.expr_fns:                         # f(p) { return expr; } from the code
+            params, body = self.expr_fns[name]
+            try:
+                tree = parse(body)
+            except ParseError as e:
+                raise Unsupported(f"{name}: {e}")
+            self.bound.append(dict(zip(params, xs)))
+            try:
+                return self.ev(tree)
+            finally:
+                self.bound.pop()
         return sp.Function(name)(*xs)
 
 
@@ -394,10 +483,40 @@ def output_paths(a: Automaton, harness: Harness) -> list[str]:
     return [y for y in out if y not in a.state] + [y for y in out if y in a.state]
 
 
+def invariant_state(reps: list[Location], a: Automaton, values: dict[str, float],
+                    maps: list[TickMap]) -> set[str]:
+    """State that keeps its value after Init on every step: in every location it is either not
+    written or written with that same constant (e.g. filter coefficients recomputed by a
+    re-initialisation with the parameters Init used). Such state is a constant of the automaton."""
+    out = set()
+    for p in a.state:
+        if p not in values:
+            continue
+        ok = True
+        for q in reps:
+            text = q.flow.value(p)
+            if text == p:
+                continue
+            for t in maps:
+                try:
+                    v = sp.sympify(Translator(q, a, values, t, {}).ev(parse(text)))
+                except (Unsupported, ParseError, TypeError):
+                    ok = False
+                    break
+                if not (v.is_Number and abs(float(v) - values[p]) <= 1e-6 * max(1.0, abs(values[p]))):
+                    ok = False
+                    break
+            if not ok:
+                break
+        if ok:
+            out.add(p)
+    return out
+
+
 def extract(q: Location, a: Automaton, values: dict[str, float], tick: TickMap,
-            outputs: list[str]) -> Linear:
+            outputs: list[str], invariant: set[str] = frozenset()) -> Linear:
     X = list(a.state)
-    unchanged_text = {p for p in X if q.flow.value(p) == p}
+    unchanged_text = {p for p in X if q.flow.value(p) == p or p in invariant}
     frozen: dict[str, float] = {}
     for _ in range(5):                                   # freeze until linear in the state
         tr = Translator(q, a, values, tick, frozen, unchanged_text)
@@ -435,6 +554,7 @@ def extract(q: Location, a: Automaton, values: dict[str, float], tick: TickMap,
     sites = list(tr.sites.values())
     site_exprs = [e for x in sites for e in (x.arg, x.lo, x.hi, x.cond, x.a, x.b) if e is not None]
     used = set().union(*(e.free_symbols for e in list(exprs.values()) + site_exprs)) if exprs else set()
+    X += [p for p in a.held if sp.Symbol(p, real=True) in used and p not in X]   # kept from an earlier call
     states = [p for p in X if p not in frozen and p not in rejected
               and (p not in unchanged_text or sp.Symbol(p, real=True) in used)]
     held = [p for p in X if p not in frozen and p not in states]
@@ -512,13 +632,16 @@ class Check:
     saturated: int = 0                     # in-region trials where some site left its linear side
     sites_hit: int = 0                     # sites seen on a non-linear side
     sites: int = 0
+    empty: bool = False                    # region proved empty in this tick (never executed)
 
     @property
     def ok(self) -> bool:
-        return self.in_region > 0 and self.passed == self.in_region
+        return self.empty or (self.in_region > 0 and self.passed == self.in_region)
 
     @property
     def status(self) -> str:
+        if self.empty:
+            return "empty region"                        # proved: this tick never runs here
         if self.in_region == 0:
             return "no sample"                           # region not hit (possibly empty)
         return "match" if self.passed == self.in_region else "MISMATCH"
@@ -560,6 +683,61 @@ class PWA:
         vals = xu + z
         inside = all(bool(fn(*vals)) for fn, _ in self.region)
         return inside, self.f(*vals), hit
+
+
+def region_empty(lin: Linear, max_combos: int = 729) -> bool:
+    """True if no state/input satisfies the location's region in this tick: for every
+    combination of sides of the sites the region depends on, the linear constraints (side
+    guards and region, strict inequalities closed) are infeasible (sympy LP). False when that
+    cannot be shown (feasible, nonlinear, or too many combinations)."""
+    from sympy.solvers.simplex import InfeasibleLPError, lpmin
+    if not lin.region:
+        return False
+    by_sym = {x.sym: x for x in lin.sites}
+    need, todo = [], [s for c, _ in lin.region for s in c.free_symbols if s in by_sym]
+    while todo:                                           # sites the region depends on
+        x = by_sym[todo.pop()]
+        if x in need:
+            continue
+        need.append(x)
+        for e in (x.arg, x.lo, x.hi, x.cond, x.a, x.b):
+            if e is not None:
+                todo += [s for s in e.free_symbols if s in by_sym]
+    need.sort(key=lambda x: lin.sites.index(x))           # evaluation order
+    combos = 1
+    for x in need:
+        combos *= len(x.sides())
+    if combos > max_combos:
+        return False
+    fixed = {sp.Symbol(k, real=True): sp.Float(v) for k, v in lin.frozen.items()}
+    region = sp.And(*(c for c, _ in lin.region))
+    closed = {sp.StrictLessThan: sp.LessThan, sp.StrictGreaterThan: sp.GreaterThan}
+    for choice in itertools.product(*(x.sides() for x in need)):
+        sub, conds = {}, []
+        for x, (_, g, v) in zip(need, choice):
+            conds.append(g.xreplace(sub))
+            sub[x.sym] = v.xreplace(sub)
+        g = sp.And(region.xreplace(sub), *conds).xreplace(fixed)
+        if g is sp.false:
+            continue
+        if g is sp.true:
+            return False
+        for d in sp.Or.make_args(sp.to_dnf(g)):
+            atoms = [a for a in sp.And.make_args(d) if a is not sp.true]
+            if any(a is sp.false for a in atoms):
+                continue
+            if any(isinstance(a, sp.Ne) or not isinstance(a, sp.core.relational.Relational) for a in atoms):
+                return False
+            atoms = [closed.get(type(a), type(a))(a.lhs, a.rhs) if type(a) in closed else a for a in atoms]
+            atoms = [a.xreplace({f: sp.Rational(f) for f in a.atoms(sp.Float)}) for a in atoms]   # exact LP
+            try:
+                lpmin(0, atoms)
+                return False                             # a feasible combination
+            except InfeasibleLPError:
+                continue
+            except Exception:                             # nonlinear or unsupported: not shown
+                return False
+    return True
 
 
 def validate(lins: list[Linear], q: Location, a: Automaton, harness: Harness, run_step,
@@ -630,7 +808,7 @@ def validate(lins: list[Linear], q: Location, a: Automaton, harness: Harness, ru
                     worst_err, worst = rel, t
             n_ok += good
         checks.append(Check(lin.location, lin.tick, trials, n_in, n_ok, worst_err, worst,
-                            n_sat, len(hit_all), len(lin.sites)))
+                            n_sat, len(hit_all), len(lin.sites), n_in == 0 and region_empty(lin)))
     return checks
 
 
@@ -644,6 +822,7 @@ class LTIResult:
     checks: list[Check]
     networks: dict[str, dict]              # flat location id -> {component: local location}
     rates: dict[str, float]
+    invariant: set = field(default_factory=set)   # state that keeps its Init value (constants)
 
 
 def _c_paths(paths) -> list[str]:
@@ -673,7 +852,10 @@ def _run_job(i):
 
 
 def build(tu: ci.TranslationUnit, fn: ci.Cursor, trials: int = 40, locations: list[str] | None = None,
-          check: bool = True, a: Automaton | None = None, workers: int | None = None) -> LTIResult:
+          check: bool = True, a: Automaton | None = None, workers: int | None = None,
+          phases: bool = False) -> LTIResult:
+    """Per-location linear models, one per tick pattern; phases=True adds the calls where no
+    rate fires (one model per distinct pattern of phase_maps)."""
     if a is None:
         a, _ = automaton_for(tu, fn)
     from ha_extract.project import ProjectIndex
@@ -681,32 +863,38 @@ def build(tu: ci.TranslationUnit, fn: ci.Cursor, trials: int = 40, locations: li
 
     reps = [q for q in a.product if q.flow is not None]
     reps.sort(key=lambda q: q.id != a.base)              # the base location first
+    every = list(reps)                                   # constants and invariants: all locations
     if locations:
         reps = [q for q in reps if q.id in locations]
     leaves = set()
-    for q in reps:
+    for q in every:
         for d in q.flow.defs:
             try:
                 leaves |= leaf_paths(parse(d.expr))
             except ParseError:
                 pass
     wanted = sorted((leaves - set(a.inputs)) | set(_c_paths(a.state)) | set(_c_paths(a.params))
+                    | set(_c_paths(a.held))
                     | {"RATE_MAIN_LOOP", "INT16_MAX"} | {t["rate"] for t in a.timing})
     wanted += [f"{n}()" for n in ("attitudeControllerGetYawMaxDelta",)]
     values = h.constants([w for w in wanted if "->" not in w or not w.split("->")[0] in
                           {p.name for p in h.params}])
     maps = tick_maps(a, values)
+    if phases:
+        maps = list({t.name: t for t in reversed(phase_maps(a, values))}.values())[::-1]
     outputs = output_paths(a, h)
 
     modes = a.domain.c_paths()
-    st = _c_paths(a.state)
+    st = _c_paths(a.state) + [h for h in _c_paths(a.held) if h not in a.state]   # held: set too
     ins = _c_paths(a.inputs)
     outs = list(dict.fromkeys(st + outputs))
     run = h.stepper(modes, st, ins, outs) if check else None
     steps = {t.name: t.step for t in maps}
 
+    invariant = invariant_state(every, a, values, maps)
+
     def job(q):
-        ls = [extract(q, a, values, t, outputs) for t in maps]
+        ls = [extract(q, a, values, t, outputs, invariant) for t in maps]
         cs = validate(ls, q, a, h, run, modes, st, ins, outs, values, steps, trials) if check else []
         return ls, cs
 
@@ -721,9 +909,8 @@ def build(tu: ci.TranslationUnit, fn: ci.Cursor, trials: int = 40, locations: li
         networks[q.id] = {c.id: next((loc.id for loc in c.locations
                                       if loc.part == tuple(x for x in q.signature if x[0] in c.ids)), "?")
                           for c in a.components}
-    rates = {t.name: 1.0 / values[t.name.split("+")[0]] if "+" not in t.name else
-             1.0 / min(values[r] for r in t.rates) for t in maps}
-    return LTIResult(a, maps, values, lins, checks, networks, rates)
+    rates = {t.name: 1.0 / min(values[r] for r in t.rates) for t in maps if t.rates}
+    return LTIResult(a, maps, values, lins, checks, networks, rates, invariant)
 
 
 # ---------------------------------------------------------------- report
@@ -924,6 +1111,54 @@ def hybrid_spec(res: LTIResult) -> dict:
             "jumps": jumps}
 
 
+def dumps(res: LTIResult) -> str:
+    """6_lti.json: indented, but every matrix row (a list of numbers) on one line."""
+    import re
+    text = json.dumps(to_dict(res), indent=1, ensure_ascii=False)
+    num = r'(?:-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|NaN|-?Infinity|null|"nan")'
+    return re.sub(r"\[\s*(" + num + r"(?:,\s*" + num + r")*)\s*\]",
+                  lambda m: "[" + re.sub(r",\s*", ", ", m.group(1)) + "]", text)
+
+
+def matrices_report(res: LTIResult) -> str:
+    """6_lti_matrices.txt: the Park et al. A, B, C, D of every location and tick, as labelled
+    nonzero entries (rows and columns named by the state / input / output they belong to)."""
+    out = [f"== A, B, C, D per location: {res.automaton.function}   (Park et al., TACAS'17 §3)",
+           "   x' = A x + B u + ex,  y = C x + D u + ey   with every saturation on its linear side",
+           "   (the saturated sides are the guards of the saturation automata in 6_lti.txt)",
+           "   listed: nonzero entries [row, column] = value; a state with only A[x, x] = 1 is held", ""]
+
+    def fmt(v):
+        try:
+            return f"{float(v):.6g}"
+        except TypeError:
+            return str(v)
+    for qid, lins in res.lins.items():
+        for lin in lins:
+            pk = lin.park()
+            out.append(f"--- {qid}  {lin.tick}   [{res.networks[qid]}]")
+            out.append(f"    x: {len(lin.states)} states, u: {len(lin.inputs)} inputs, y: {len(lin.outputs)} outputs")
+            held = [s for i, s in enumerate(lin.states)
+                    if all((pk['A'][i][j] == (1 if i == j else 0)) for j in range(len(lin.states)))
+                    and all(b == 0 for b in pk['B'][i]) and pk['ex'][i] == 0]
+            for name, M, rows, cols in (("A", pk["A"], lin.states, lin.states), ("B", pk["B"], lin.states, lin.inputs),
+                                        ("C", pk["C"], lin.outputs, lin.states), ("D", pk["D"], lin.outputs, lin.inputs)):
+                ents = [(rows[i], cols[j], v) for i, r in enumerate(M) for j, v in enumerate(r)
+                        if v != 0 and not (name == "A" and rows[i] in held)]
+                out.append(f"    {name} ({len(rows)}x{len(cols)}): {len(ents)} nonzero" + (":" if ents else ""))
+                for r, c, v in ents:
+                    out.append(f"      [{r}, {c}] = {fmt(v)}")
+            for name, vec, rows in (("ex", pk["ex"], lin.states), ("ey", pk["ey"], lin.outputs)):
+                ents = [(rows[i], v) for i, v in enumerate(vec) if v != 0]
+                if ents:
+                    out.append(f"    {name}: " + ", ".join(f"{r} = {fmt(v)}" for r, v in ents))
+            if held:
+                out.append(f"    held (A row = identity, not listed in A): {len(held)} states: "
+                           f"{', '.join(held[:8])}{', ...' if len(held) > 8 else ''}")
+            out.append("")
+    return "\n".join(out) + "\n"
+
+
 def to_dict(res: LTIResult) -> dict:
     return {
         "function": res.automaton.function,
@@ -972,7 +1207,7 @@ def main() -> None:
         raise SystemExit(str(e))
     sys.stdout.write(report(res))
     if args.json:
-        Path(args.json).write_text(json.dumps(to_dict(res), indent=1, ensure_ascii=False))
+        Path(args.json).write_text(dumps(res))
         print(f"wrote {args.json}")
 
 

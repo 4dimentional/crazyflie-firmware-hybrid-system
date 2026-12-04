@@ -176,3 +176,33 @@ class Harness:
             n = len(outputs)
             return [vals[i * n:(i + 1) * n] for i in range(len(trials))]
         return run
+
+    def tracer(self, states: list[str], inputs: list[str], outputs: list[str]):
+        """Compile a multi-step runner: <entry>Init(), set the state variables, then call the
+        entry function once per step with that step's inputs. Returns
+        run(state values, [(stabilizerStep, input values), ...]) -> per step the values of
+        `outputs` after the call."""
+        decls = "".join(f"  static {p.type} v_{p.name};\n" for p in self.params if p.pointer)
+        call = ", ".join(f"&v_{p.name}" if p.pointer else "step" for p in self.params)
+        rd = lambda lv: f"  {{ double t; if (scanf(\"%lf\", &t) != 1) return 1; {lv} = t; }}\n"
+        body = (
+            "int main(void) {\n" + decls +
+            (f"  {self.init}();\n" if self.init else "") +
+            "".join(rd(self.c_lvalue(s)) for s in states) +
+            "  long step;\n"
+            "  while (scanf(\"%ld\", &step) == 1) {\n" +
+            "".join("  " + rd(self.c_lvalue(u)) for u in inputs) +
+            f"    {self.fn.spelling}({call});\n" +
+            "".join(f'    printf("%.17g\\n", (double)({self.c_lvalue(o)}));\n' for o in outputs) +
+            "  }\n  return 0;\n}\n")
+        exe = self._build(body, "trace")
+
+        def run(x0: list[float], steps) -> list[list[float]]:
+            lines = [" ".join(repr(float(x)) for x in x0)]
+            lines += [" ".join([str(int(s)), *(repr(float(x)) for x in uv)]) for s, uv in steps]
+            r = subprocess.run([str(exe)], input="\n".join(lines) + "\n", capture_output=True,
+                               text=True, check=True)
+            vals = [float(x) for x in r.stdout.split()]
+            n = len(outputs)
+            return [vals[i * n:(i + 1) * n] for i in range(len(steps))]
+        return run

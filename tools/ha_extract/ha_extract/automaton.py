@@ -454,6 +454,7 @@ class Automaton:
     saturations: list = field(default_factory=list)          # saturation automata (set by lti.attach)
     base: str = ""                        # flat location the components' flows are computed around
     continuous: dict | None = None        # sampled-data dynamics (set by lti.attach)
+    event_flows: dict = field(default_factory=dict, repr=False)   # event_resets index -> Flow of its body
 
     @property
     def locations(self) -> list[Location]:
@@ -590,6 +591,7 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
 
     # timing blocks, reset calls, event resets
     timing, timing_info, reset_fns, event_resets, hidden = {}, [], set(), [], set()
+    event_nodes: list = []
     for root in all_roots:
         for inst in root.walk():
             if inst.pattern == "PTiming":
@@ -608,6 +610,11 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
                 event_resets.append({"line": node.line, "event": ev, "guard": gb.text, "calls": calls})
                 if ev == "mode_change":
                     hidden.add(node)
+                    if dom.disc is not None:
+                        keys = dom.disc.mode_change_fields(gb.cursor, {k: i for i, k in enumerate(dom.keys())})
+                        by_key = dict(zip(dom.keys(), dom.c_paths()))
+                        event_resets[-1]["fields"] = [by_key[k] for k in keys or []]
+                    event_nodes.append((len(event_resets) - 1, node))
                 else:
                     notes.append(f"L{node.line}: reset on event `{gb.text}` is kept in the flow "
                                  "(event not recognised)")
@@ -651,6 +658,10 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
                 for gr in graphs for n in gr.cfg.nodes if n.kind == "if"}
     chains = {n: (d.id, j, len(d.nodes), d.kind) for d in all_decisions for j, n in enumerate(d.nodes)}
     fb = FlowBuilder(g.fn, if_nodes, chains, timing, hidden, reset_fns, index)
+    event_flows = {}
+    for k, node in event_nodes:                           # what a mode-change reset does
+        then = children(node.cursor)[1]
+        event_flows[k] = fb.run({}, [then])
 
     def run(q: Location) -> Flow:
         if q.flow is None:
@@ -800,7 +811,7 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
     return Automaton(g.name, dom, split, decisions, components, X, P, U, Y, shared_defs,
                      shared_updates, product, event_resets, timing_info, notes, held=H,
                      callee_files=sorted({d.location.file.name for d, _, _, _ in callees}),
-                     base=base.id, reachable=modes is not None)
+                     base=base.id, reachable=modes is not None, event_flows=event_flows)
 
 
 def _split_override(p: str, pair: list[Component], value_at) -> bool:
