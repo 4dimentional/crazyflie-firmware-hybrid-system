@@ -68,7 +68,8 @@ def test_toy_network(snippet):
     assert flying.inv == "cmd > 0" and idle.inv == "!(cmd > 0)"
     assert idle.resets == ["reset()"] and eqs(idle)["out@L20"] == "0"
     to_idle = next(e for e in comp(a, 1).edges if e["to"] == idle.id)
-    assert to_idle["reset"] == ["reset()"] and to_idle["guard"] == "!(cmd > 0)"
+    assert to_idle["reset"] == [] and to_idle["guard"] == "!(cmd > 0)"
+    assert to_idle["effects_in_destination_flow"] == ["reset()"]
 
     shared = {d.name: d.expr for d in a.shared_defs}
     assert shared["cmd@L15?"] == "ite(cmd@L7φ > 1.0f, cmd@L16, cmd@L7φ)"   # the clamp is not a location
@@ -102,7 +103,8 @@ def test_mellinger_network(firmware):
     assert idle.updates["self->i_error_x"] == "self->i_error_x@L95"           # inlined reset body
     assert eqs(idle)["self->i_error_x@L95"] == "0"
     assert idle.resets == ["controllerMellingerReset(self)"]
-    assert [e["reset"] for e in comp(a, 2).edges] == [["controllerMellingerReset(self)"], []]
+    assert [e["reset"] for e in comp(a, 2).edges] == [[], []]
+    assert [e["effects_in_destination_flow"] for e in comp(a, 2).edges] == [["controllerMellingerReset(self)"], []]
 
     shared = {d.name: d.expr for d in a.shared_defs}
     assert shared["err_d_roll@L273?"].startswith("ite(self->prev_omega_roll == self->prev_omega_roll")
@@ -117,10 +119,16 @@ def test_pid_network(firmware):
         (["L87"], 4), (["L121", f"{pos}L229"], 3), (["L124", f"{pos}L219", f"{pos}L224"], 13),
         (["L134"], 2), (["L137"], 2), (["L163"], 2)]
     assert a.domain.fields[-1] == "velocity_body" and a.domain.size == 3 ** 7 * 2
-    assert a.event_resets == [{"line": 81, "event": "mode_change", "guard": "setpointModeChanged ( setpoint )",
-                               "calls": ["controllerPidReinitialize"]}]
+    assert len(a.event_resets) == 1
+    event = a.event_resets[0]
+    assert event["line"] == 81 and event["event"] == "mode_change"
+    assert event["guard"] == "setpointModeChanged ( setpoint )"
+    assert event["calls"] == ["controllerPidReinitialize"]
+    assert event["fields"] == [f"setpoint->mode.{name}" for name in ("x", "y", "z", "roll", "pitch", "yaw", "quat")]
+    assert event["phase"] == "before_location_flow" and event["frequency"] == "once_per_call"
     mode_edges = [e for c in a.components[:5] for e in c.edges]
-    assert mode_edges and all(e["reset"] == ["controllerPidReinitialize"] for e in mode_edges)
+    assert mode_edges and all(e["reset"] == [] for e in mode_edges)
+    assert all(e["effects_in_destination_flow"] == [] for e in mode_edges)
 
     # state found inside the called functions (other files)
     for x in ("this.pidZ.pid.integ", "this.pidVX.pid.integ", "pidRollRate.integ", "pidRoll.prevMeasured",

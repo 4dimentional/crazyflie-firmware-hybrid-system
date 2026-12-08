@@ -129,9 +129,9 @@ def test_controller_pid_fields_match_the_pattern_list(pid):
 def test_controller_pid_automaton_is_unchanged(pid):
     _, by_name, found = pid
     a, b = by_name.to_dict(), found.to_dict()
-    assert {k for k in a if a[k] != b.get(k)} == {"domain", "event_resets"}
+    assert {k for k in a if a[k] != b.get(k)} == {"domain"}
     assert b["event_resets"][0]["event"] == "mode_change"
-    # discovery adds the fields the mode-change compare reads (memcmp of the mode struct)
-    assert [{k: v for k, v in e.items() if k != "fields"} for e in b["event_resets"]] == a["event_resets"]
+    # Both field-selection paths must recover the actual reset comparison scope.
+    assert b["event_resets"] == a["event_resets"]
     assert b["event_resets"][0]["fields"] == [f"setpoint->mode.{f}" for f in
                                               ("x", "y", "z", "roll", "pitch", "yaw", "quat")]
