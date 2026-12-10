@@ -27,10 +27,11 @@ f       update equations in SSA form, from flow.py: each location contributes th
         equations of its arms; the rest is the shared flow run in every location.
         Values a location provides to the rest are named path@L<line>φ.
 E       mode automata: an edge between every two locations, guard v ∈ Inv(target)
-        (the commander changes v); event resets such as
-        `if (setpointModeChanged(sp)) controllerPidReinitialize()` are attached.
-        guard automata: edges with the guard condition; the reset is the reset call
-        executed in the target arm.
+        (the commander changes v). Shared mode-change events compare only their
+        watched fields on every call, before the location flow, even if no edge
+        is taken. An enabled event resets once per call.
+        guard automata: edges with the guard condition; reset calls are already
+        executed in the target flow and are not repeated on the edge.
 
     python -m ha_extract.automaton src/modules/src/controller/controller_mellinger.c -f controllerMellinger
 """
@@ -408,6 +409,7 @@ class LocalLocation:
                 "arms": [{"decision": d, "arm": i} for d, i in self.part],
                 "equations": [d.to_dict() for d in self.defs], "updates": self.updates,
                 "overrides": sorted(self.overrides), "resets": self.resets,
+                **({"reset_execution": "in_location_flow"} if self.resets else {}),
                 **({"dynamics": self.dynamics} if self.dynamics else {})}
 
 
@@ -460,8 +462,23 @@ class Automaton:
     def locations(self) -> list[Location]:
         return self.product
 
+    def reset_events_dict(self) -> list[dict]:
+        """Export the same reset scope and body that the CORA builder consumes."""
+        events = []
+        for index, event in enumerate(self.event_resets):
+            exported = dict(event)
+            flow = self.event_flows.get(index)
+            if flow is not None:
+                exported["effect"] = {
+                    "equations": [definition.to_dict() for definition in flow.defs],
+                    "updates": dict(flow.updates),
+                }
+            events.append(exported)
+        return events
+
     def to_dict(self) -> dict:
         return {
+            "reset_semantics_version": 2,
             "function": self.function,
             "form": "network of automata, synchronous parallel composition",
             "domain": self.domain.to_dict(),
@@ -469,7 +486,12 @@ class Automaton:
             "variables": {"X": self.state, "H": self.held, "P": self.params, "U": self.inputs,
                           "Y": self.outputs},
             "timing": self.timing,
-            "event_resets": self.event_resets,
+            "event_resets": self.reset_events_dict(),
+            "execution": {
+                "shared_events": "Evaluate mode_change events before the location flow on every call, including unchanged locations.",
+                "location_flow": "Execute the selected full product-location equations for the current rate phase.",
+                "edges": "reset contains additional edge operations; effects_in_destination_flow are already in the equations.",
+            },
             "components": [c.to_dict() for c in self.components],
             "shared_flow": {"equations": [d.to_dict() for d in self.shared_defs],
                             "updates": self.shared_updates},
@@ -592,6 +614,7 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
     # timing blocks, reset calls, event resets
     timing, timing_info, reset_fns, event_resets, hidden = {}, [], set(), [], set()
     event_nodes: list = []
+    event_discovery = disc
     for root in all_roots:
         for inst in root.walk():
             if inst.pattern == "PTiming":
@@ -610,10 +633,31 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
                 event_resets.append({"line": node.line, "event": ev, "guard": gb.text, "calls": calls})
                 if ev == "mode_change":
                     hidden.add(node)
-                    if dom.disc is not None:
-                        keys = dom.disc.mode_change_fields(gb.cursor, {k: i for i, k in enumerate(dom.keys())})
-                        by_key = dict(zip(dom.keys(), dom.c_paths()))
-                        event_resets[-1]["fields"] = [by_key[k] for k in keys or []]
+                    # Also recover the real comparison scope with --fields pattern.
+                    # The component's fields may include flags outside the compared struct.
+                    if event_discovery is None:
+                        from ha_extract.discover import Discovery
+                        event_discovery = Discovery(g.fn)
+                    event_domain = domain_from_discovery(event_discovery)
+                    slots = {key: i for i, key in enumerate(event_domain.keys())}
+                    keys = event_discovery.mode_change_fields(gb.cursor, slots)
+                    if not keys:
+                        raise ValueError(f"L{node.line}: cannot recover the mode-change comparison fields")
+                    by_key = dict(zip(event_domain.keys(), event_domain.c_paths()))
+                    fields = [by_key[key] for key in keys]
+                    previous = []
+                    for path in fields:
+                        # Match the previous-mode registers initialized by cora.network().
+                        previous.append({"input": path, "state": f"prev[{path}]", "initial": 0.0})
+                    event_resets[-1].update({
+                        "id": f"event_{len(event_resets) - 1}",
+                        "fields": fields,
+                        "condition": "any_compared_field_changed",
+                        "phase": "before_location_flow",
+                        "frequency": "once_per_call",
+                        "previous": previous,
+                        "snapshot_update": "every_call_after_comparison_before_reset",
+                    })
                     event_nodes.append((len(event_resets) - 1, node))
                 else:
                     notes.append(f"L{node.line}: reset on event `{gb.text}` is kept in the flow "
@@ -786,14 +830,17 @@ def build_automaton(g: FunctionGraphs, roots: list[Instance], macros: MacroIndex
                        ({d for d, _ in a.part} ^ {d for d, _ in b.part})
                 mode = any(by_id[d].kind == "mode" for d in diff)
                 guard = any(by_id[d].kind == "guard" for d in diff)
-                reset = (mode_resets if mode else []) + (b.resets if guard else [])
                 comp.edges.append({"from": a.id, "to": b.id,
                                    "trigger": "mode" if mode and not guard else "guard" if guard and not mode else "both",
-                                   "guard": b.inv, "reset": reset})
+                                   "guard": b.inv, "reset": [],
+                                   "effects_in_destination_flow": list(b.resets) if guard else []})
 
     if mode_resets:
-        notes.append("setpointModeChanged fires on any change of v, also one that keeps every automaton "
-                     f"in its location; {', '.join(mode_resets)} is then applied as well (shared event).")
+        notes.append("Mode-change resets are shared events before the location flow: compare only "
+                     "each event's fields with its previous registers on every call. Apply each event "
+                     "once when enabled, including changes that keep all component locations unchanged.")
+    notes.append("Resets in a destination location are already part of its flow; "
+                 "effects_in_destination_flow is descriptive and must not be executed again on an edge.")
     if dom.fields:
         unused = [f for f in dom.fields if not any(f in d.fields for d in all_decisions)]
         if unused:
@@ -916,6 +963,16 @@ def report(a: Automaton, width: int = 160) -> str:
         for j in a.continuous["jumps"]:
             out.append(f"             jump when {j['guard']} ({j['tick']}): {j['reset']}")
 
+    for event in a.event_resets:
+        if event["event"] != "mode_change":
+            continue
+        out += ["", f"=== shared reset event {event['id']} (before location flow)"]
+        out.append("  compare: " + ", ".join(event["fields"]))
+        out.append("  guard: at least one compared field differs from its previous value")
+        out.append("  previous registers start at zero; save the current fields after every comparison")
+        out.append("  when enabled: " + ", ".join(event["calls"]) + " once per call")
+        out.append("  checked even when all component locations stay unchanged")
+
     for c in a.components:
         out += ["", f"=== {c.title}", "locations"]
         for q in c.locations:
@@ -923,7 +980,7 @@ def report(a: Automaton, width: int = 160) -> str:
             out.append(f"  {q.id}  {q.name}")
             out.append(f"        Inv: {q.inv}{vec}")
             for r in q.resets:
-                out.append(f"        reset every step: {r}")
+                out.append(f"        reset every step (already in location flow): {r}")
             if q.dynamics:
                 dy = q.dynamics
                 out.append(f"        dynamics: x := A x + B u + e at each tick (model {dy['model']}, "
@@ -939,6 +996,9 @@ def report(a: Automaton, width: int = 160) -> str:
         out.append("edges")
         for e in c.edges:
             reset = f"   reset: {', '.join(e['reset'])}" if e["reset"] else ""
+            effects = e.get("effects_in_destination_flow", [])
+            if effects:
+                reset += "   destination flow includes: " + ", ".join(effects)
             out.append(cut(f"  {e['from']} -> {e['to']}   [{e['trigger']}] when {e['guard']}{reset}"))
 
     if a.reachable:
@@ -991,7 +1051,7 @@ def automaton_dot(a: Automaton, max_eq: int = 6, width: int = 70, max_edges_full
         lines.append(f"    label={_q(c.title)}; style=rounded; color=\"#6c8ebf\"; fontname=monospace; fontsize=10;")
         for q in c.locations:
             body = [f"{q.id}  {_short(q.name, width)}", f"Inv: {_short(q.inv, width)}"]
-            body += [f"reset: {r}" for r in q.resets]
+            body += [f"reset in location flow: {r}" for r in q.resets]
             if q.dynamics:
                 body.append(f"ẋ=0, τ̇=1; tick: x:=A·x+B·u ({q.dynamics['model']})")
             eqs = [d.text() for d in q.defs if d.kind not in ("phi", "guard")] + \
@@ -1006,11 +1066,17 @@ def automaton_dot(a: Automaton, max_eq: int = 6, width: int = 70, max_edges_full
             reset = sorted({r for e in c.edges for r in e["reset"]})
             text = [f"{c.id}: edge between every two locations ({len(c.edges)} edges)",
                     "guard: v ∈ Inv(target)"] + ([f"reset: {', '.join(reset)}"] if reset else [])
+            effects = sorted({r for e in c.edges for r in e.get("effects_in_destination_flow", [])})
+            if effects:
+                text.append("destination flow may include: " + ", ".join(effects))
             lines.append(f"  {c.id}_edges [shape=note, style=filled, fillcolor=\"#eef3fb\", "
                          f"label={_q(chr(10).join(text))}];")
             continue
         for e in c.edges:
             label = _short(e["guard"], 40) + (f"\n/ {', '.join(e['reset'])}" if e["reset"] else "")
+            effects = e.get("effects_in_destination_flow", [])
+            if effects:
+                label += "\nin destination flow: " + ", ".join(effects)
             color = "#d08a00" if e["trigger"] == "guard" else "#3b6fb6"
             lines.append(f"  {e['from'].replace('.', '_')} -> {e['to'].replace('.', '_')} "
                          f"[label={_q(label)}, color=\"{color}\", fontcolor=\"{color}\"];")
@@ -1020,6 +1086,21 @@ def automaton_dot(a: Automaton, max_eq: int = 6, width: int = 70, max_edges_full
               f"U ({len(a.inputs)}): " + _short(", ".join(a.inputs), 90),
               "H = " + " ∥ ".join(c.id for c in a.components) + "  (synchronous composition)"]
     lines.append(f"  shared [shape=note, style=filled, fillcolor=\"#fff8dc\", label={_q(chr(10).join(shared))}];")
+    for index, event in enumerate(a.event_resets):
+        if event["event"] != "mode_change":
+            continue
+        check_name = f"event_check_{index}"
+        reset_name = f"event_reset_{index}"
+        check_text = ["Shared mode-change check: every controller call", "Compare ONLY:"]
+        check_text.extend(event["fields"])
+        check_text += ["with previous values (initially zero)",
+                       "After comparison: save current fields on both branches", "Also checked when locations stay unchanged"]
+        reset_text = ["Before location flow: " + ", ".join(event["calls"]), "Once per call when the comparison detects a change"]
+        lines.append(f"  {check_name} [shape=box, fillcolor=\"#e8f5ec\", label={_q(chr(10).join(check_text))}];")
+        lines.append(f"  {reset_name} [shape=box, fillcolor=\"#f8d7da\", label={_q(chr(10).join(reset_text))}];")
+        lines.append(f'  {check_name} -> {reset_name} [label="a compared field changed"];')
+        lines.append(f'  {check_name} -> shared [label="compared fields unchanged"];')
+        lines.append(f'  {reset_name} -> shared [label="then execute location flow"];')
     if a.saturations:                                     # saturation automata: one row per site
         rows = [f"Saturation automata ({len(a.saturations)}): side chosen at every tick"]
         for s_ in a.saturations:
